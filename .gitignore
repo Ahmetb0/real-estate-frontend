@@ -2,7 +2,7 @@
 node_modules
 
 # Build
-dist
+dist/
 dist-ssr
 *.tsbuildinfo
 
@@ -17,11 +17,14 @@ lerna-debug.log*
 
 # Environment
 .env
+.env.local
+.env.*.local
 .env.*
 !.env.example
 
 # Test / coverage
-coverage
+coverage/
+test-results/
 
 # Local
 *.local

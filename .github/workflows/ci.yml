@@ -3,6 +3,7 @@ name: Frontend CI
 on:
   push:
     branches: [ main ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ main ]
 
@@ -14,11 +15,56 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Build
         run: npm run build
       - name: Run Tests
-        run: npm test
+        run: npm test -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+      - name: Upload Test and Coverage Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-artifacts
+          path: |
+            test-results/
+            coverage/
+          if-no-files-found: warn
+
+  package:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker Image
+        run: |
+          IMAGE_TAGS="-t real-estate-frontend:latest -t real-estate-frontend:${{ github.sha }}"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            IMAGE_TAGS="${IMAGE_TAGS} -t real-estate-frontend:${{ github.ref_name }}"
+          fi
+          docker build ${IMAGE_TAGS} .
+          docker images real-estate-frontend
+      - name: Smoke Test Container
+        run: |
+          docker run -d --name frontend-smoke -p 5173:80 "real-estate-frontend:${{ github.sha }}"
+          trap 'docker logs frontend-smoke || true; docker rm -f frontend-smoke || true' EXIT
+
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:5173/health > /dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+
+          HEALTH_STATUS=$(curl -s -o /tmp/health.txt -w "%{http_code}" http://127.0.0.1:5173/health)
+          echo "GET /health -> HTTP ${HEALTH_STATUS} ($(cat /tmp/health.txt))"
+          test "${HEALTH_STATUS}" -eq 200
+          grep -qx "OK" /tmp/health.txt
+
+          ROOT_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5173/)
+          echo "GET / -> HTTP ${ROOT_STATUS}"
+          test "${ROOT_STATUS}" -eq 200
