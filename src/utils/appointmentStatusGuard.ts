@@ -11,39 +11,42 @@ export interface AppointmentActionGuards {
   isTerminal: boolean
 }
 
+const ALLOWED_STATUS_TRANSITIONS: Readonly<
+  Record<AppointmentStatus, readonly AppointmentStatus[]>
+> = {
+  Pending: ['Confirmed', 'Cancelled'],
+  Confirmed: ['Completed', 'Cancelled'],
+  Cancelled: [],
+  Completed: [],
+}
+
 export function getAllowedNextStatuses(
   current: AppointmentStatus,
 ): readonly AppointmentStatus[] {
-  if (current === 'Pending') {
-    return ['Confirmed', 'Cancelled']
-  }
-  if (current === 'Confirmed') {
-    return ['Completed', 'Cancelled']
-  }
-  return []
+  return ALLOWED_STATUS_TRANSITIONS[current]
 }
 
 export function canTransitionStatus(
   current: AppointmentStatus,
   next: AppointmentStatus,
 ): boolean {
-  return getAllowedNextStatuses(current).includes(next)
+  return ALLOWED_STATUS_TRANSITIONS[current].includes(next)
 }
 
 export function isTerminalStatus(status: AppointmentStatus): boolean {
-  return status === 'Cancelled' || status === 'Completed'
+  return ALLOWED_STATUS_TRANSITIONS[status].length === 0
 }
 
 export function canConfirmAppointment(status: AppointmentStatus): boolean {
-  return status === 'Pending'
+  return canTransitionStatus(status, 'Confirmed')
 }
 
 export function canCancelAppointment(status: AppointmentStatus): boolean {
-  return status === 'Pending' || status === 'Confirmed'
+  return canTransitionStatus(status, 'Cancelled')
 }
 
 export function canCompleteAppointment(status: AppointmentStatus): boolean {
-  return status === 'Confirmed'
+  return canTransitionStatus(status, 'Completed')
 }
 
 export function getAppointmentActionGuards(
