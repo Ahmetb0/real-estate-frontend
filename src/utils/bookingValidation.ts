@@ -7,37 +7,65 @@ export interface BookingFormValues {
 
 export type BookingFormErrors = Partial<Record<keyof BookingFormValues, string>>
 
+const ERROR_MESSAGES = {
+  propertyRequired: 'Please select a property.',
+  visitorNameRequired: 'Visitor name is required.',
+  startRequired: 'Start time is required.',
+  startInvalid: 'Start time is not a valid date.',
+  startNotInFuture: 'Start time must be in the future.',
+  endRequired: 'End time is required.',
+  endInvalid: 'End time is not a valid date.',
+  endNotAfterStart: 'End time must be after start time.',
+} as const
+
+function isBlank(value: string): boolean {
+  return value.trim() === ''
+}
+
+function isInvalidDate(date: Date): boolean {
+  return Number.isNaN(date.getTime())
+}
+
+function getStartTimeError(startTime: string, now: Date): string | undefined {
+  if (isBlank(startTime)) return ERROR_MESSAGES.startRequired
+
+  const start = new Date(startTime)
+  if (isInvalidDate(start)) return ERROR_MESSAGES.startInvalid
+  if (start <= now) return ERROR_MESSAGES.startNotInFuture
+  return undefined
+}
+
+function getEndTimeError(
+  startTime: string,
+  endTime: string,
+): string | undefined {
+  if (isBlank(endTime)) return ERROR_MESSAGES.endRequired
+
+  const end = new Date(endTime)
+  if (isInvalidDate(end)) return ERROR_MESSAGES.endInvalid
+  // An empty or invalid start never matches here; it is reported on startTime.
+  if (end <= new Date(startTime)) return ERROR_MESSAGES.endNotAfterStart
+  return undefined
+}
+
 export function validateBookingForm(
   values: BookingFormValues,
   now: Date = new Date(),
 ): BookingFormErrors {
   const errors: BookingFormErrors = {}
-  const start = new Date(values.startTime)
-  const end = new Date(values.endTime)
 
-  if (values.propertyId.trim() === '') {
-    errors.propertyId = 'Please select a property.'
+  if (isBlank(values.propertyId)) {
+    errors.propertyId = ERROR_MESSAGES.propertyRequired
+  }
+  if (isBlank(values.visitorName)) {
+    errors.visitorName = ERROR_MESSAGES.visitorNameRequired
   }
 
-  if (values.visitorName.trim() === '') {
-    errors.visitorName = 'Visitor name is required.'
-  }
+  const startError = getStartTimeError(values.startTime, now)
+  if (startError) errors.startTime = startError
 
-  if (values.startTime.trim() === '') {
-    errors.startTime = 'Start time is required.'
-  } else if (Number.isNaN(start.getTime())) {
-    errors.startTime = 'Start time is not a valid date.'
-  } else if (start <= now) {
-    errors.startTime = 'Start time must be in the future.'
-  }
-
-  if (values.endTime.trim() === '') {
-    errors.endTime = 'End time is required.'
-  } else if (Number.isNaN(end.getTime())) {
-    errors.endTime = 'End time is not a valid date.'
-  } else if (end <= start) {
-    errors.endTime = 'End time must be after start time.'
-  }
+  const endError = getEndTimeError(values.startTime, values.endTime)
+  if (endError) errors.endTime = endError
 
   return errors
 }
