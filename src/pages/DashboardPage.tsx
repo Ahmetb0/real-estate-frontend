@@ -40,6 +40,77 @@ const STATUS_FILTERS: readonly StatusFilter[] = [
   'Completed',
 ]
 
+function AppointmentCard({
+  appointment,
+  onStatusChange,
+}: {
+  appointment: DashboardAppointment
+  onStatusChange: (
+    appointment: DashboardAppointment,
+    nextStatus: AppointmentStatus,
+  ) => void
+}) {
+  const guards = getAppointmentActionGuards(appointment.status)
+
+  return (
+    <li
+      data-testid={`appointment-card-${appointment.id}`}
+      style={{
+        border: '1px solid var(--border)',
+        borderRadius: '8px',
+        padding: '14px',
+        display: 'grid',
+        gap: '8px',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+        }}
+      >
+        <strong>{appointment.propertyTitle ?? appointment.propertyId}</strong>
+        <StatusBadge status={appointment.status} />
+      </div>
+
+      <div>
+        <span>Visitor: {appointment.visitorName}</span>
+      </div>
+      <div style={{ fontSize: '0.9rem' }}>
+        <span>
+          {appointment.startTime} — {appointment.endTime}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          disabled={!guards.canConfirm}
+          onClick={() => onStatusChange(appointment, 'Confirmed')}
+        >
+          Confirm
+        </button>
+        <button
+          type="button"
+          disabled={!guards.canComplete}
+          onClick={() => onStatusChange(appointment, 'Completed')}
+        >
+          Complete
+        </button>
+        <button
+          type="button"
+          disabled={!guards.canCancel}
+          onClick={() => onStatusChange(appointment, 'Cancelled')}
+        >
+          Cancel
+        </button>
+      </div>
+    </li>
+  )
+}
+
 export function DashboardPage({
   appointments: controlledAppointments,
   initialAppointments = [],
@@ -177,75 +248,13 @@ export function DashboardPage({
               gap: '12px',
             }}
           >
-            {filteredAppointments.map((appointment) => {
-              const guards = getAppointmentActionGuards(appointment.status)
-              return (
-                <li
-                  key={appointment.id}
-                  data-testid={`appointment-card-${appointment.id}`}
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: '8px',
-                    padding: '14px',
-                    display: 'grid',
-                    gap: '8px',
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                    }}
-                  >
-                    <strong>
-                      {appointment.propertyTitle ?? appointment.propertyId}
-                    </strong>
-                    <StatusBadge status={appointment.status} />
-                  </div>
-
-                  <div>
-                    <span>Visitor: {appointment.visitorName}</span>
-                  </div>
-                  <div style={{ fontSize: '0.9rem' }}>
-                    <span>
-                      {appointment.startTime} — {appointment.endTime}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      disabled={!guards.canConfirm}
-                      onClick={() =>
-                        handleStatusChange(appointment, 'Confirmed')
-                      }
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!guards.canComplete}
-                      onClick={() =>
-                        handleStatusChange(appointment, 'Completed')
-                      }
-                    >
-                      Complete
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!guards.canCancel}
-                      onClick={() =>
-                        handleStatusChange(appointment, 'Cancelled')
-                      }
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </li>
-              )
-            })}
+            {filteredAppointments.map((appointment) => (
+              <AppointmentCard
+                key={appointment.id}
+                appointment={appointment}
+                onStatusChange={handleStatusChange}
+              />
+            ))}
           </ul>
         )}
       </section>
