@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BookingForm } from './BookingForm'
 
 const FIXED_NOW = new Date('2026-06-01T09:00:00Z')
 
 describe('BookingForm', () => {
+  afterEach(() => {
+    cleanup()
+  })
   it('blocks submission and reports empty startTime error (DEF-04)', () => {
     const onSubmit = vi.fn()
 

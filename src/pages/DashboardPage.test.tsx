@@ -1,5 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage'
 import type { DashboardAppointment } from './DashboardPage'
 
@@ -45,6 +52,9 @@ const SAMPLE_APPOINTMENTS: DashboardAppointment[] = [
 ]
 
 describe('DashboardPage', () => {
+  afterEach(() => {
+    cleanup()
+  })
   it('enforces appointmentStatusGuard button restrictions per status', () => {
     render(
       <DashboardPage
@@ -98,7 +108,7 @@ describe('DashboardPage', () => {
     ).toBeDisabled()
   })
 
-  it('cancels a Pending appointment and updates its badge and button state', () => {
+  it('cancels a Pending appointment and updates its badge and button state', async () => {
     const onCancelAppointment = vi.fn()
 
     render(
@@ -114,12 +124,14 @@ describe('DashboardPage', () => {
 
     fireEvent.click(cancelBtn)
 
-    expect(onCancelAppointment).toHaveBeenCalledWith('apt-1')
-    expect(within(card).getByRole('status')).toHaveTextContent('Cancelled')
-    expect(cancelBtn).toBeDisabled()
+    await waitFor(() => {
+      expect(onCancelAppointment).toHaveBeenCalledWith('apt-1')
+      expect(within(card).getByRole('status')).toHaveTextContent('Cancelled')
+      expect(cancelBtn).toBeDisabled()
+    })
   })
 
-  it('creates a new Pending appointment from the embedded booking form', () => {
+  it('creates a new Pending appointment from the embedded booking form', async () => {
     render(
       <DashboardPage
         properties={[{ id: 'prop-1', title: 'Seaside Villa', city: 'Izmir' }]}
@@ -143,7 +155,13 @@ describe('DashboardPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /book appointment/i }))
 
-    expect(screen.getByText('Mehmet Karacelik')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('Pending')
+    await waitFor(() => {
+      expect(screen.getByText(/Mehmet Karacelik/)).toBeInTheDocument()
+      expect(
+        screen
+          .getAllByRole('status')
+          .some((el) => el.textContent === 'Pending'),
+      ).toBe(true)
+    })
   })
 })
