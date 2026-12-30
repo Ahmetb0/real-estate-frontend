@@ -15,9 +15,16 @@ export interface PropertyCardProps {
   property: Property
 }
 
-export function PropertyCard({ property }: PropertyCardProps) {
-  const isRental = property.listingType === 'Rent'
+function formatPrice({ price, currency, listingType }: Property): string {
+  const amount = `${price.toLocaleString('en-US')} ${currency}`
+  return listingType === 'Rent' ? `${amount} / month` : amount
+}
 
+function formatFeatures({ bedrooms, areaSqm }: Property): string {
+  return `${bedrooms} ${bedrooms === 1 ? 'bedroom' : 'bedrooms'}, ${areaSqm} m²`
+}
+
+export function PropertyCard({ property }: PropertyCardProps) {
   return (
     <article
       style={{
@@ -40,15 +47,13 @@ export function PropertyCard({ property }: PropertyCardProps) {
       </div>
       <div style={{ display: 'grid', gap: '8px', padding: '14px' }}>
         <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-          {isRental ? 'For Rent' : 'For Sale'}
+          {property.listingType === 'Rent' ? 'For Rent' : 'For Sale'}
         </span>
         <h2 style={{ margin: 0 }}>{property.title}</h2>
         <p>{property.address || property.city}</p>
-        <p>
-          {`${property.bedrooms} ${property.bedrooms === 1 ? 'bedroom' : 'bedrooms'}, ${property.areaSqm} m²`}
-        </p>
+        <p>{formatFeatures(property)}</p>
         <strong style={{ color: 'var(--text-h)' }}>
-          {`${property.price.toLocaleString('en-US')} ${property.currency}${isRental ? ' / month' : ''}`}
+          {formatPrice(property)}
         </strong>
       </div>
     </article>

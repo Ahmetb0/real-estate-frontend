@@ -15,6 +15,32 @@ interface LoadResult {
   failed: boolean
 }
 
+function PropertyList({ properties }: { properties: Property[] }) {
+  if (properties.length === 0) {
+    return <p>No properties match your filters.</p>
+  }
+
+  return (
+    <ul
+      style={{
+        listStyle: 'none',
+        padding: 0,
+        margin: 0,
+        display: 'grid',
+        gridTemplateColumns:
+          'repeat(auto-fill, minmax(min(260px, 100%), 1fr))',
+        gap: '16px',
+      }}
+    >
+      {properties.map((property) => (
+        <li key={property.id}>
+          <PropertyCard property={property} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function PropertiesPage({ loadProperties }: PropertiesPageProps) {
   // Every apply or retry sets a new object, which triggers a reload.
   const [filters, setFilters] = useState<PropertyFilters>({})
@@ -68,25 +94,8 @@ export function PropertiesPage({ loadProperties }: PropertiesPageProps) {
               Try again
             </button>
           </div>
-        ) : properties.length === 0 ? (
-          <p>No properties match your filters.</p>
         ) : (
-          <ul
-            style={{
-              listStyle: 'none',
-              padding: 0,
-              margin: 0,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))',
-              gap: '16px',
-            }}
-          >
-            {properties.map((property) => (
-              <li key={property.id}>
-                <PropertyCard property={property} />
-              </li>
-            ))}
-          </ul>
+          <PropertyList properties={properties} />
         )}
       </section>
     </main>

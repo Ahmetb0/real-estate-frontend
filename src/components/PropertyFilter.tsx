@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 
 export interface PropertyFilters {
   city?: string
@@ -10,6 +10,39 @@ export interface PropertyFilterProps {
   onApply: (filters: PropertyFilters) => void
 }
 
+const FIELD_STYLE: CSSProperties = { flex: '1 1 180px' }
+
+const INPUT_STYLE: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  padding: '8px',
+  boxSizing: 'border-box',
+}
+
+const BUTTON_STYLE: CSSProperties = {
+  padding: '10px 16px',
+  borderRadius: '6px',
+  border: '1px solid var(--border)',
+  backgroundColor: 'transparent',
+  color: 'inherit',
+  cursor: 'pointer',
+}
+
+const PRIMARY_BUTTON_STYLE: CSSProperties = {
+  ...BUTTON_STYLE,
+  borderColor: 'transparent',
+  backgroundColor: 'var(--accent)',
+  color: '#fff',
+  fontWeight: 600,
+}
+
+function buildFilters(city: string, maxPrice: number | null): PropertyFilters {
+  const filters: PropertyFilters = {}
+  if (city !== '') filters.city = city
+  if (maxPrice !== null) filters.maxPrice = maxPrice
+  return filters
+}
+
 export function PropertyFilter({ onApply }: PropertyFilterProps) {
   const [city, setCity] = useState('')
   const [maxPrice, setMaxPrice] = useState('')
@@ -17,22 +50,15 @@ export function PropertyFilter({ onApply }: PropertyFilterProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const filters: PropertyFilters = {}
+    const parsedMaxPrice = maxPrice.trim() === '' ? null : Number(maxPrice)
 
-    if (city.trim() !== '') {
-      filters.city = city.trim()
-    }
-    if (maxPrice.trim() !== '') {
-      const parsed = Number(maxPrice)
-      if (!(parsed > 0)) {
-        setError('Max price must be greater than zero.')
-        return
-      }
-      filters.maxPrice = parsed
+    if (parsedMaxPrice !== null && !(parsedMaxPrice > 0)) {
+      setError('Max price must be greater than zero.')
+      return
     }
 
     setError(null)
-    onApply(filters)
+    onApply(buildFilters(city.trim(), parsedMaxPrice))
   }
 
   const handleClear = () => {
@@ -57,7 +83,7 @@ export function PropertyFilter({ onApply }: PropertyFilterProps) {
         borderRadius: '8px',
       }}
     >
-      <div style={{ flex: '1 1 180px' }}>
+      <div style={FIELD_STYLE}>
         <label htmlFor="filter-city">City</label>
         <input
           id="filter-city"
@@ -65,15 +91,10 @@ export function PropertyFilter({ onApply }: PropertyFilterProps) {
           value={city}
           onChange={(event) => setCity(event.target.value)}
           placeholder="e.g. Izmir"
-          style={{
-            display: 'block',
-            width: '100%',
-            padding: '8px',
-            boxSizing: 'border-box',
-          }}
+          style={INPUT_STYLE}
         />
       </div>
-      <div style={{ flex: '1 1 180px' }}>
+      <div style={FIELD_STYLE}>
         <label htmlFor="filter-max-price">Max price</label>
         <input
           id="filter-max-price"
@@ -83,40 +104,13 @@ export function PropertyFilter({ onApply }: PropertyFilterProps) {
           onChange={(event) => setMaxPrice(event.target.value)}
           aria-invalid={error !== null}
           placeholder="e.g. 250000"
-          style={{
-            display: 'block',
-            width: '100%',
-            padding: '8px',
-            boxSizing: 'border-box',
-          }}
+          style={INPUT_STYLE}
         />
       </div>
-      <button
-        type="submit"
-        style={{
-          padding: '10px 16px',
-          borderRadius: '6px',
-          border: 'none',
-          backgroundColor: 'var(--accent)',
-          color: '#fff',
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
-      >
+      <button type="submit" style={PRIMARY_BUTTON_STYLE}>
         Apply filters
       </button>
-      <button
-        type="button"
-        onClick={handleClear}
-        style={{
-          padding: '10px 16px',
-          borderRadius: '6px',
-          border: '1px solid var(--border)',
-          backgroundColor: 'transparent',
-          color: 'inherit',
-          cursor: 'pointer',
-        }}
-      >
+      <button type="button" onClick={handleClear} style={BUTTON_STYLE}>
         Clear filters
       </button>
       {error && (
