@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 900" width="960" height="900" font-family="Arial, sans-serif" font-size="14" fill="#333">
+<title>Properties page, desktop wireframe</title>
+<rect x="1" y="1" width="958" height="898" fill="#fff" stroke="#333" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="55" fill="#eee" stroke="#888"/>
+<text x="20" y="34" font-size="18" text-anchor="start" fill="#333" font-weight="bold">PropView</text>
+<text x="730" y="34" font-size="14" text-anchor="start" fill="#333" font-weight="bold">Properties</text>
+<text x="830" y="34" font-size="14" text-anchor="start" fill="#333">Appointments</text>
+<text x="32" y="105" font-size="28" text-anchor="start" fill="#333" font-weight="bold">Properties</text>
+<text x="32" y="132" font-size="14" text-anchor="start" fill="#333">Browse homes for sale and rent.</text>
+<rect x="32" y="155" width="896" height="92" rx="8" fill="#fff" stroke="#888"/>
+<text x="48" y="178" font-size="13" text-anchor="start" fill="#333">City</text>
+<rect x="48" y="186" width="280" height="36" rx="4" fill="#fff" stroke="#888"/>
+<text x="58" y="209" font-size="13" text-anchor="start" fill="#888">e.g. Izmir</text>
+<text x="344" y="178" font-size="13" text-anchor="start" fill="#333">Max price</text>
+<rect x="344" y="186" width="280" height="36" rx="4" fill="#fff" stroke="#888"/>
+<text x="354" y="209" font-size="13" text-anchor="start" fill="#888">e.g. 250000</text>
+<rect x="640" y="186" width="130" height="36" rx="4" fill="#555" stroke="#888"/>
+<text x="705.0" y="209.0" font-size="13" text-anchor="middle" fill="#fff" font-weight="bold">Apply filters</text>
+<rect x="782" y="186" width="130" height="36" rx="4" fill="#fff" stroke="#888"/>
+<text x="847.0" y="209.0" font-size="13" text-anchor="middle" fill="#333">Clear filters</text>
+<rect x="32" y="275" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="32" y="275" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="176.0" y="335" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="46" y="413" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Rent</text>
+<text x="46" y="441" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Seafront Flat</text>
+<text x="46" y="469" font-size="13" text-anchor="start" fill="#333">Alsancak, Izmir</text>
+<text x="46" y="497" font-size="13" text-anchor="start" fill="#333">2 bedrooms, 95 m²</text>
+<text x="46" y="525" font-size="14" text-anchor="start" fill="#333" font-weight="bold">1,850 USD / month</text>
+<rect x="336" y="275" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="336" y="275" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="480.0" y="335" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="350" y="413" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Sale</text>
+<text x="350" y="441" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Corner Home</text>
+<text x="350" y="469" font-size="13" text-anchor="start" fill="#333">Karsiyaka, Izmir</text>
+<text x="350" y="497" font-size="13" text-anchor="start" fill="#333">3 bedrooms, 135 m²</text>
+<text x="350" y="525" font-size="14" text-anchor="start" fill="#333" font-weight="bold">240,000 USD</text>
+<rect x="640" y="275" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="640" y="275" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="784.0" y="335" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="654" y="413" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Rent</text>
+<text x="654" y="441" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Studio Loft</text>
+<text x="654" y="469" font-size="13" text-anchor="start" fill="#333">Kadikoy, Istanbul</text>
+<text x="654" y="497" font-size="13" text-anchor="start" fill="#333">1 bedroom, 58 m²</text>
+<text x="654" y="525" font-size="14" text-anchor="start" fill="#333" font-weight="bold">1,450 USD / month</text>
+<rect x="32" y="565" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="32" y="565" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="176.0" y="625" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="46" y="703" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Rent</text>
+<text x="46" y="731" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Seafront Flat</text>
+<text x="46" y="759" font-size="13" text-anchor="start" fill="#333">Alsancak, Izmir</text>
+<text x="46" y="787" font-size="13" text-anchor="start" fill="#333">2 bedrooms, 95 m²</text>
+<text x="46" y="815" font-size="14" text-anchor="start" fill="#333" font-weight="bold">1,850 USD / month</text>
+<rect x="336" y="565" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="336" y="565" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="480.0" y="625" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="350" y="703" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Sale</text>
+<text x="350" y="731" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Corner Home</text>
+<text x="350" y="759" font-size="13" text-anchor="start" fill="#333">Karsiyaka, Izmir</text>
+<text x="350" y="787" font-size="13" text-anchor="start" fill="#333">3 bedrooms, 135 m²</text>
+<text x="350" y="815" font-size="14" text-anchor="start" fill="#333" font-weight="bold">240,000 USD</text>
+<rect x="640" y="565" width="288" height="270" rx="8" fill="#fff" stroke="#888"/>
+<rect x="640" y="565" width="288" height="110" rx="8" fill="#eee" stroke="#888"/>
+<text x="784.0" y="625" font-size="12" text-anchor="middle" fill="#888">No photo available</text>
+<text x="654" y="703" font-size="12" text-anchor="start" fill="#333" font-weight="bold">For Rent</text>
+<text x="654" y="731" font-size="15" text-anchor="start" fill="#333" font-weight="bold">Demo Studio Loft</text>
+<text x="654" y="759" font-size="13" text-anchor="start" fill="#333">Kadikoy, Istanbul</text>
+<text x="654" y="787" font-size="13" text-anchor="start" fill="#333">1 bedroom, 58 m²</text>
+<text x="654" y="815" font-size="14" text-anchor="start" fill="#333" font-weight="bold">1,450 USD / month</text>
+</svg>

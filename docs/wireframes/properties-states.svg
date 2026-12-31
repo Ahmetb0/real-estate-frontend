@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" font-family="Arial, sans-serif" font-size="14" fill="#333">
+<title>Properties page states wireframe</title>
+<rect x="1" y="1" width="958" height="358" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="24" y="45" font-size="16" text-anchor="start" fill="#333" font-weight="bold">Loading</text>
+<rect x="24" y="62" width="296" height="270" rx="8" fill="#fff" stroke="#888"/>
+<text x="172" y="185" font-size="14" text-anchor="middle" fill="#333">Loading properties...</text>
+<text x="332" y="45" font-size="16" text-anchor="start" fill="#333" font-weight="bold">Empty result</text>
+<rect x="332" y="62" width="296" height="270" rx="8" fill="#fff" stroke="#888"/>
+<text x="480" y="185" font-size="14" text-anchor="middle" fill="#333">No properties match your filters.</text>
+<text x="640" y="45" font-size="16" text-anchor="start" fill="#333" font-weight="bold">Error</text>
+<rect x="640" y="62" width="296" height="270" rx="8" fill="#fff" stroke="#888"/>
+<text x="788" y="185" font-size="14" text-anchor="middle" fill="#333">Properties could not be loaded.</text>
+<rect x="738" y="205" width="100" height="36" rx="4" fill="#fff" stroke="#888"/>
+<text x="788.0" y="228.0" font-size="13" text-anchor="middle" fill="#333">Try again</text>
+</svg>
