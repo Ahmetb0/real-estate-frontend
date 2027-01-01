@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { login, register } from '../api/client'
+import { ApiError, login, register } from '../api/client'
 import type {
   LoginRequest,
   RegisterRequest,
@@ -12,6 +12,19 @@ type AuthMode = 'login' | 'register'
 
 const MIN_PASSWORD_LENGTH = 8
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function getAuthErrorMessage(mode: AuthMode, error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'The server could not be reached. Please try again.'
+  }
+  if (mode === 'login' && error.status === 401) {
+    return 'Email or password is incorrect.'
+  }
+  if (mode === 'register' && error.status === 409) {
+    return 'Email is already registered.'
+  }
+  return error.message
+}
 
 export interface AuthPageProps {
   onAuthSuccess: (session: Session) => void
@@ -94,11 +107,7 @@ export function AuthPage({
         onAuthSuccess(session)
       }
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'Authentication failed. Please try again.',
-      )
+      setError(getAuthErrorMessage(mode, submitError))
     } finally {
       setIsSubmitting(false)
     }
