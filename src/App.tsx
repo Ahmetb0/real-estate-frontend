@@ -6,11 +6,14 @@ import {
   confirmAppointment,
   createAppointment,
   createProperty,
+  deleteProperty,
   getAppointments,
+  getManagedProperties,
   getProperties,
   getStoredSession,
   logout,
   persistSession,
+  updateProperty,
 } from './api/client'
 import type { BookingPropertyOption } from './components/BookingForm'
 import { Navbar } from './components/Navbar'
@@ -26,6 +29,7 @@ import type {
   AppointmentStatus as ApiAppointmentStatus,
   CreatePropertyInput,
   Session,
+  UpdatePropertyInput,
 } from './types/models'
 import type { AppointmentStatus as DashboardStatus } from './utils/appointmentStatusGuard'
 import type { BookingFormValues } from './utils/bookingValidation'
@@ -470,6 +474,56 @@ function App() {
     [],
   )
 
+  const handleLoadManagedProperties = useCallback(async () => {
+    try {
+      return await getManagedProperties()
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        logout()
+        setSession(null)
+        setRawAppointments([])
+        setLoadedAppointmentsSession(null)
+      }
+      throw error
+    }
+  }, [])
+
+  const handleUpdateProperty = useCallback(
+    async (id: number, input: UpdatePropertyInput) => {
+      try {
+        const updated = await updateProperty(id, input)
+        if (updated) {
+          setProperties((prev) => mergePropertyLists(prev, [updated]))
+        }
+        return updated
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+          logout()
+          setSession(null)
+          setRawAppointments([])
+          setLoadedAppointmentsSession(null)
+        }
+        throw error
+      }
+    },
+    [],
+  )
+
+  const handleDeleteProperty = useCallback(async (id: number) => {
+    try {
+      await deleteProperty(id)
+      setProperties((prev) => prev.filter((item) => item.id !== id))
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 401) {
+        logout()
+        setSession(null)
+        setRawAppointments([])
+        setLoadedAppointmentsSession(null)
+      }
+      throw error
+    }
+  }, [])
+
   return (
     <div className="app-shell">
       <Navbar
@@ -519,6 +573,9 @@ function App() {
               onConfirmAppointment={handleConfirmAppointment}
               onCompleteAppointment={handleCompleteAppointment}
               onCreateProperty={handleCreateProperty}
+              onLoadManagedProperties={handleLoadManagedProperties}
+              onUpdateProperty={handleUpdateProperty}
+              onDeleteProperty={handleDeleteProperty}
             />
           </div>
         )}

@@ -43,6 +43,11 @@ export interface CreatePropertyInput {
   imageUrl?: string
 }
 
+export interface UpdatePropertyInput extends CreatePropertyInput {
+  isAvailable: boolean
+  agentId?: number
+}
+
 export interface Property {
   id: number
   title: string

@@ -5,13 +5,16 @@ import {
   completeAppointment,
   confirmAppointment,
   createProperty,
+  deleteProperty,
   extractApiErrorMessage,
   getAppointments,
+  getManagedProperties,
   getProperties,
   getStoredSession,
   login,
   logout,
   register,
+  updateProperty,
 } from './client'
 
 function jsonResponse(payload: unknown, status = 200): Response {
@@ -309,5 +312,169 @@ describe('api client', () => {
       areaSqm: 140,
       imageUrl: 'https://picsum.photos/seed/new-prop/800/500',
     })
+  })
+
+  it('fetches all listings including inactive ones via getManagedProperties', async () => {
+    window.localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        token: 'admin-token',
+        expiresAtUtc: '2099-01-01T00:00:00Z',
+        user: {
+          id: 1,
+          fullName: 'Admin User',
+          email: 'admin@example.com',
+          role: 'Admin',
+        },
+      }),
+    )
+
+    const listings = [
+      {
+        id: 1,
+        title: 'Active Flat',
+        description: 'Available',
+        city: 'Izmir',
+        address: '101 Coast Rd',
+        listingType: 'Sale',
+        price: 240000,
+        currency: 'USD',
+        bedrooms: 3,
+        areaSqm: 135,
+        isAvailable: true,
+        agentId: 7,
+        agentName: 'Selin Kaya',
+        createdAtUtc: '2026-06-01T10:00:00Z',
+      },
+      {
+        id: 2,
+        title: 'Hidden Loft',
+        description: 'Off-market',
+        city: 'Istanbul',
+        address: '202 Hill Ave',
+        listingType: 'Rent',
+        price: 1800,
+        currency: 'USD',
+        bedrooms: 1,
+        areaSqm: 60,
+        isAvailable: false,
+        agentId: 7,
+        agentName: 'Selin Kaya',
+        createdAtUtc: '2026-06-02T10:00:00Z',
+      },
+    ]
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(listings))
+
+    const result = await getManagedProperties()
+    expect(result).toEqual(listings)
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/api/properties')
+    expect(fetchSpy.mock.calls[0][1]?.method).toBe('GET')
+    expect(
+      new Headers(fetchSpy.mock.calls[0][1]?.headers).get('Authorization'),
+    ).toBe('Bearer admin-token')
+  })
+
+  it('calls PUT /api/properties/{id} with isAvailable: false in updateProperty', async () => {
+    window.localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        token: 'admin-token',
+        expiresAtUtc: '2099-01-01T00:00:00Z',
+        user: {
+          id: 1,
+          fullName: 'Admin User',
+          email: 'admin@example.com',
+          role: 'Admin',
+        },
+      }),
+    )
+
+    const updatedProperty = {
+      id: 101,
+      title: 'Seaside Apartment',
+      description: 'Bright home',
+      city: 'Izmir',
+      address: '42 Kordon St',
+      listingType: 'Sale',
+      price: 320000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 145,
+      imageUrl: 'https://picsum.photos/seed/prop-1/800/500',
+      isAvailable: false,
+      agentId: 7,
+      agentName: 'Selin Kaya',
+      createdAtUtc: '2026-05-01T10:00:00Z',
+    }
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(updatedProperty))
+
+    const result = await updateProperty(101, {
+      title: 'Seaside Apartment',
+      description: 'Bright home',
+      city: 'Izmir',
+      address: '42 Kordon St',
+      listingType: 'Sale',
+      price: 320000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 145,
+      imageUrl: 'https://picsum.photos/seed/prop-1/800/500',
+      isAvailable: false,
+      agentId: 7,
+    })
+
+    expect(result).toEqual(updatedProperty)
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/api/properties/101')
+    expect(fetchSpy.mock.calls[0][1]?.method).toBe('PUT')
+    expect(
+      new Headers(fetchSpy.mock.calls[0][1]?.headers).get('Authorization'),
+    ).toBe('Bearer admin-token')
+    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({
+      title: 'Seaside Apartment',
+      description: 'Bright home',
+      city: 'Izmir',
+      address: '42 Kordon St',
+      listingType: 'Sale',
+      price: 320000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 145,
+      imageUrl: 'https://picsum.photos/seed/prop-1/800/500',
+      isAvailable: false,
+      agentId: 7,
+    })
+  })
+
+  it('calls DELETE /api/properties/{id} and resolves cleanly on 204 No Content', async () => {
+    window.localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        token: 'agent-token',
+        expiresAtUtc: '2099-01-01T00:00:00Z',
+        user: {
+          id: 7,
+          fullName: 'Selin Kaya',
+          email: 'selin@example.com',
+          role: 'Agent',
+        },
+      }),
+    )
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }))
+
+    await expect(deleteProperty(101)).resolves.toBeUndefined()
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/api/properties/101')
+    expect(fetchSpy.mock.calls[0][1]?.method).toBe('DELETE')
+    expect(
+      new Headers(fetchSpy.mock.calls[0][1]?.headers).get('Authorization'),
+    ).toBe('Bearer agent-token')
   })
 })

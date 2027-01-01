@@ -11,6 +11,7 @@ import type {
   PropertyFilters,
   RegisterRequest,
   Session,
+  UpdatePropertyInput,
   User,
 } from '../types/models'
 
@@ -111,6 +112,7 @@ export function logout() {
 }
 
 interface Options {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   post?: boolean
   body?: object
   auth?: boolean
@@ -222,8 +224,9 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (options.body) headers.set('Content-Type', 'application/json')
 
+  const method = options.method ?? (options.post ? 'POST' : 'GET')
   const response = await fetch(base + path, {
-    method: options.post ? 'POST' : 'GET',
+    method,
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
   })
@@ -300,6 +303,40 @@ export function createProperty(input: CreatePropertyInput) {
     post: true,
     auth: true,
     body,
+  })
+}
+
+export function getManagedProperties() {
+  return request<Property[]>('/properties', { auth: true })
+}
+
+export function updateProperty(id: number, input: UpdatePropertyInput) {
+  const trimmedImageUrl = input.imageUrl?.trim()
+  const body = {
+    title: input.title.trim(),
+    description: input.description.trim(),
+    city: input.city.trim(),
+    address: input.address.trim(),
+    listingType: input.listingType,
+    price: input.price,
+    currency: input.currency.trim() || 'USD',
+    bedrooms: input.bedrooms,
+    areaSqm: input.areaSqm,
+    isAvailable: input.isAvailable,
+    ...(trimmedImageUrl ? { imageUrl: trimmedImageUrl } : {}),
+    ...(input.agentId !== undefined ? { agentId: input.agentId } : {}),
+  }
+  return request<Property>('/properties/' + id, {
+    method: 'PUT',
+    auth: true,
+    body,
+  })
+}
+
+export function deleteProperty(id: number) {
+  return request<void>('/properties/' + id, {
+    method: 'DELETE',
+    auth: true,
   })
 }
 

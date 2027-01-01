@@ -672,6 +672,125 @@
   flex-wrap: wrap;
 }
 
+/* Manage properties list */
+.managed-property-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.managed-property-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  background: var(--bg);
+  display: grid;
+  gap: 12px;
+  transition: border-color 0.15s ease;
+}
+
+.managed-property-card:hover {
+  border-color: var(--border-hover);
+}
+
+.managed-property-card.is-inactive {
+  border-color: rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.managed-property-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.managed-property-title-group {
+  display: grid;
+  gap: 4px;
+}
+
+.managed-property-title {
+  font-size: 1.04rem;
+  color: var(--text-h);
+}
+
+.managed-property-meta {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.managed-property-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.availability-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.availability-badge.is-available {
+  background: rgba(34, 197, 94, 0.15);
+  color: #86efac;
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.availability-badge.is-inactive {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.38);
+}
+
+.managed-property-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid rgba(36, 48, 69, 0.75);
+}
+
+.managed-property-price {
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.managed-property-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.action-btn-deactivate:hover:not(:disabled) {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: rgba(217, 119, 6, 0.2);
+}
+
+.action-btn-danger-solid {
+  border-color: rgba(239, 68, 68, 0.65);
+  background: #dc2626;
+  color: #fff;
+}
+
+.action-btn-danger-solid:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #ef4444;
+}
+
 .kpi-card {
   padding: 14px 16px;
   border-radius: 12px;

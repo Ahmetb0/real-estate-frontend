@@ -1,9 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createProperty } from '../api/client'
+import {
+  createProperty,
+  deleteProperty,
+  getManagedProperties,
+  updateProperty,
+} from '../api/client'
 import { AppointmentCard } from '../components/AppointmentCard'
 import type { DashboardAppointment } from '../components/AppointmentCard'
-import type { CreatePropertyInput, ListingType, Property } from '../types/models'
+import type {
+  CreatePropertyInput,
+  ListingType,
+  Property,
+  UpdatePropertyInput,
+} from '../types/models'
 import type { AppointmentStatus } from '../utils/appointmentStatusGuard'
 
 export interface AdminDashboardPageProps {
@@ -14,9 +24,15 @@ export interface AdminDashboardPageProps {
     nextStatus: AppointmentStatus,
   ) => void
   onCreateProperty?: (input: CreatePropertyInput) => Promise<Property | void>
+  onLoadManagedProperties?: () => Promise<Property[]>
+  onUpdateProperty?: (
+    id: number,
+    input: UpdatePropertyInput,
+  ) => Promise<Property | void>
+  onDeleteProperty?: (id: number) => Promise<void>
 }
 
-type AdminSection = 'appointments' | 'add-property'
+type AdminSection = 'appointments' | 'manage-properties' | 'add-property'
 type AdminStatusFilter = 'All' | AppointmentStatus | 'Pending Late Cancel'
 
 const ADMIN_STATUS_FILTERS: readonly AdminStatusFilter[] = [
@@ -41,6 +57,12 @@ interface PropertyFormState {
   description: string
 }
 
+interface ManagedLoadResult {
+  revision: number
+  items: Property[]
+  loadError: string | null
+}
+
 const INITIAL_PROPERTY_FORM: PropertyFormState = {
   title: '',
   city: '',
@@ -52,6 +74,11 @@ const INITIAL_PROPERTY_FORM: PropertyFormState = {
   areaSqm: '',
   imageUrl: '',
   description: '',
+}
+
+function formatPropertyPrice(property: Property): string {
+  const amount = `${property.price.toLocaleString('en-US')} ${property.currency}`
+  return property.listingType === 'Rent' ? `${amount} / month` : amount
 }
 
 function validatePropertyForm(form: PropertyFormState): string | null {
@@ -83,11 +110,34 @@ function validatePropertyForm(form: PropertyFormState): string | null {
   return null
 }
 
+function buildUpdatePayload(
+  property: Property,
+  isAvailable: boolean,
+): UpdatePropertyInput {
+  return {
+    title: property.title,
+    description: property.description ?? '',
+    city: property.city,
+    address: property.address,
+    listingType: property.listingType === 'Rent' ? 'Rent' : 'Sale',
+    price: property.price,
+    currency: property.currency || 'USD',
+    bedrooms: property.bedrooms,
+    areaSqm: property.areaSqm,
+    isAvailable,
+    ...(property.imageUrl ? { imageUrl: property.imageUrl } : {}),
+    ...(property.agentId !== undefined ? { agentId: property.agentId } : {}),
+  }
+}
+
 export function AdminDashboardPage({
   roleLabel,
   appointments,
   onStatusChange,
   onCreateProperty = createProperty,
+  onLoadManagedProperties = getManagedProperties,
+  onUpdateProperty = updateProperty,
+  onDeleteProperty = deleteProperty,
 }: AdminDashboardPageProps) {
   const [activeSection, setActiveSection] =
     useState<AdminSection>('appointments')
@@ -98,6 +148,56 @@ export function AdminDashboardPage({
   const [formError, setFormError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
   const [isSubmittingProperty, setIsSubmittingProperty] = useState(false)
+
+  const [managedLoadRevision, setManagedLoadRevision] = useState(0)
+  const [managedResult, setManagedResult] = useState<ManagedLoadResult | null>(
+    null,
+  )
+  const [manageError, setManageError] = useState<string | null>(null)
+  const [manageSuccess, setManageSuccess] = useState<string | null>(null)
+  const [busyPropertyId, setBusyPropertyId] = useState<number | null>(null)
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
+
+  const shouldLoadManaged =
+    activeSection === 'manage-properties' || managedResult !== null
+
+  useEffect(() => {
+    if (!shouldLoadManaged) {
+      return
+    }
+    let isCurrent = true
+
+    onLoadManagedProperties().then(
+      (items) => {
+        if (!isCurrent) return
+        setManagedResult({
+          revision: managedLoadRevision,
+          items,
+          loadError: null,
+        })
+      },
+      (error: unknown) => {
+        if (!isCurrent) return
+        setManagedResult({
+          revision: managedLoadRevision,
+          items: [],
+          loadError:
+            error instanceof Error
+              ? error.message
+              : 'Properties could not be loaded.',
+        })
+      },
+    )
+
+    return () => {
+      isCurrent = false
+    }
+  }, [shouldLoadManaged, managedLoadRevision, onLoadManagedProperties])
+
+  const isLoadingManaged =
+    activeSection === 'manage-properties' &&
+    managedResult?.revision !== managedLoadRevision
+  const managedProperties = managedResult?.items ?? []
 
   const filteredAppointments =
     statusFilter === 'All'
@@ -160,6 +260,7 @@ export function AdminDashboardPage({
       setFormSuccess(
         'Property created successfully. It is now visible on the Properties page.',
       )
+      setManagedLoadRevision((prev) => prev + 1)
     } catch (error: unknown) {
       setFormError(
         error instanceof Error
@@ -168,6 +269,76 @@ export function AdminDashboardPage({
       )
     } finally {
       setIsSubmittingProperty(false)
+    }
+  }
+
+  const handleToggleAvailability = async (property: Property) => {
+    const nextIsAvailable = !property.isAvailable
+    setManageError(null)
+    setManageSuccess(null)
+    setPendingDeleteId(null)
+    setBusyPropertyId(property.id)
+
+    try {
+      const updated = await onUpdateProperty(
+        property.id,
+        buildUpdatePayload(property, nextIsAvailable),
+      )
+      const nextProperty: Property = updated ?? {
+        ...property,
+        isAvailable: nextIsAvailable,
+      }
+      setManagedResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((item) =>
+                item.id === property.id ? nextProperty : item,
+              ),
+            }
+          : prev,
+      )
+      setManageSuccess(
+        nextProperty.isAvailable
+          ? `"${nextProperty.title}" has been reactivated and is now visible on the Properties page.`
+          : `"${nextProperty.title}" has been marked inactive and hidden from public listings.`,
+      )
+    } catch (error: unknown) {
+      setManageError(
+        error instanceof Error
+          ? error.message
+          : 'Property availability could not be updated.',
+      )
+    } finally {
+      setBusyPropertyId(null)
+    }
+  }
+
+  const handleConfirmDelete = async (property: Property) => {
+    setManageError(null)
+    setManageSuccess(null)
+    setBusyPropertyId(property.id)
+
+    try {
+      await onDeleteProperty(property.id)
+      setManagedResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.filter((item) => item.id !== property.id),
+            }
+          : prev,
+      )
+      setPendingDeleteId(null)
+      setManageSuccess(`"${property.title}" has been deleted.`)
+    } catch (error: unknown) {
+      setManageError(
+        error instanceof Error
+          ? error.message
+          : 'Property could not be deleted.',
+      )
+    } finally {
+      setBusyPropertyId(null)
     }
   }
 
@@ -202,6 +373,15 @@ export function AdminDashboardPage({
           <button
             type="button"
             role="tab"
+            aria-selected={activeSection === 'manage-properties'}
+            className={`admin-section-tab${activeSection === 'manage-properties' ? ' is-active' : ''}`}
+            onClick={() => setActiveSection('manage-properties')}
+          >
+            Manage Properties
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeSection === 'add-property'}
             className={`admin-section-tab${activeSection === 'add-property' ? ' is-active' : ''}`}
             onClick={() => setActiveSection('add-property')}
@@ -211,7 +391,7 @@ export function AdminDashboardPage({
         </div>
       </header>
 
-      {activeSection === 'appointments' ? (
+      {activeSection === 'appointments' && (
         <>
           <section
             className="admin-dashboard-kpi-grid"
@@ -287,11 +467,170 @@ export function AdminDashboardPage({
             )}
           </section>
         </>
-      ) : (
+      )}
+
+      {activeSection === 'manage-properties' && (
         <section
-          aria-label="Add new property"
-          className="add-property-panel"
+          aria-label="Manage properties"
+          aria-busy={isLoadingManaged}
+          className="dashboard-appointments-panel"
         >
+          <div className="dashboard-appointments-header">
+            <h2>Manage Properties ({managedProperties.length})</h2>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={isLoadingManaged}
+              onClick={() => {
+                setManageError(null)
+                setManageSuccess(null)
+                setManagedLoadRevision((prev) => prev + 1)
+              }}
+            >
+              Refresh
+            </button>
+          </div>
+
+          {manageError && (
+            <p role="alert" className="auth-error">
+              {manageError}
+            </p>
+          )}
+
+          {manageSuccess && (
+            <p role="status" className="auth-notice">
+              {manageSuccess}
+            </p>
+          )}
+
+          {isLoadingManaged ? (
+            <p role="status" className="properties-status">
+              Loading properties...
+            </p>
+          ) : managedResult?.loadError ? (
+            <div role="alert" className="properties-error-card">
+              <p>{managedResult.loadError}</p>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setManagedLoadRevision((prev) => prev + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          ) : managedProperties.length === 0 ? (
+            <div className="dashboard-empty-state">
+              <p className="dashboard-empty-title">No properties found.</p>
+              <p className="dashboard-empty-subtitle">
+                Publish a new listing from the Add Property tab to manage it
+                here.
+              </p>
+            </div>
+          ) : (
+            <ul className="managed-property-list">
+              {managedProperties.map((property) => {
+                const isRowBusy = busyPropertyId === property.id
+                const isConfirmingDelete = pendingDeleteId === property.id
+                const isRent = property.listingType === 'Rent'
+
+                return (
+                  <li
+                    key={property.id}
+                    data-testid={`managed-property-${property.id}`}
+                    className={`managed-property-card${property.isAvailable ? '' : ' is-inactive'}`}
+                  >
+                    <div className="managed-property-header">
+                      <div className="managed-property-title-group">
+                        <strong className="managed-property-title">
+                          {property.title}
+                        </strong>
+                        <span className="managed-property-meta">
+                          {property.address
+                            ? `${property.address} · ${property.city}`
+                            : property.city}
+                        </span>
+                      </div>
+                      <div className="managed-property-badges">
+                        <span
+                          className={`listing-type-badge${isRent ? ' is-rent' : ' is-sale'}`}
+                        >
+                          {isRent ? 'For Rent' : 'For Sale'}
+                        </span>
+                        <span
+                          className={`availability-badge${property.isAvailable ? ' is-available' : ' is-inactive'}`}
+                        >
+                          {property.isAvailable
+                            ? 'Available'
+                            : 'Inactive / Off-Market'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="managed-property-details">
+                      <strong className="managed-property-price">
+                        {formatPropertyPrice(property)}
+                      </strong>
+                      <span className="managed-property-meta">
+                        {property.bedrooms}{' '}
+                        {property.bedrooms === 1 ? 'bedroom' : 'bedrooms'} ·{' '}
+                        {property.areaSqm} m²
+                      </span>
+                    </div>
+
+                    <div className="managed-property-actions">
+                      <button
+                        type="button"
+                        className={`action-btn ${property.isAvailable ? 'action-btn-deactivate' : 'action-btn-complete'}`}
+                        disabled={isRowBusy}
+                        onClick={() => handleToggleAvailability(property)}
+                      >
+                        {property.isAvailable ? 'Deactivate' : 'Reactivate'}
+                      </button>
+
+                      {isConfirmingDelete ? (
+                        <>
+                          <button
+                            type="button"
+                            className="action-btn action-btn-danger-solid"
+                            disabled={isRowBusy}
+                            onClick={() => handleConfirmDelete(property)}
+                          >
+                            Confirm Delete
+                          </button>
+                          <button
+                            type="button"
+                            className="action-btn"
+                            disabled={isRowBusy}
+                            onClick={() => setPendingDeleteId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="action-btn action-btn-cancel"
+                          disabled={isRowBusy}
+                          onClick={() => {
+                            setManageError(null)
+                            setManageSuccess(null)
+                            setPendingDeleteId(property.id)
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {activeSection === 'add-property' && (
+        <section aria-label="Add new property" className="add-property-panel">
           <div className="add-property-header">
             <h2>Add New Property</h2>
             <p>

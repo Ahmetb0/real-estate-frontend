@@ -9,6 +9,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage'
 import type { DashboardAppointment } from './DashboardPage'
+import type { Property } from '../types/models'
 
 const FIXED_NOW = new Date('2026-06-01T09:00:00Z')
 
@@ -159,6 +160,9 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('tab', { name: 'Add Property' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('tab', { name: 'Manage Properties' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Add New Property' }),
@@ -378,5 +382,118 @@ describe('DashboardPage', () => {
 
     expect(screen.getByLabelText('Title')).toHaveValue('')
     expect(screen.getByLabelText('Currency')).toHaveValue('USD')
+  })
+
+  it('allows Admin and Agent to manage properties: deactivate, reactivate, and delete listings', async () => {
+    const sampleProperties: Property[] = [
+      {
+        id: 10,
+        title: 'Seaside Panorama Apartment',
+        description: 'Bright coastal home.',
+        city: 'Izmir',
+        address: '42 Kordon St',
+        listingType: 'Sale',
+        price: 320000,
+        currency: 'USD',
+        bedrooms: 3,
+        areaSqm: 145,
+        imageUrl: 'https://picsum.photos/seed/prop-10/800/500',
+        isAvailable: true,
+        agentId: 7,
+        agentName: 'Selin Kaya',
+        createdAtUtc: '2026-05-01T10:00:00Z',
+      },
+      {
+        id: 11,
+        title: 'Central Studio Loft',
+        description: 'Compact city studio.',
+        city: 'Istanbul',
+        address: '18 Market St',
+        listingType: 'Rent',
+        price: 1450,
+        currency: 'USD',
+        bedrooms: 1,
+        areaSqm: 58,
+        isAvailable: false,
+        agentId: 7,
+        agentName: 'Selin Kaya',
+        createdAtUtc: '2026-05-02T10:00:00Z',
+      },
+    ]
+
+    const onLoadManagedProperties = vi.fn().mockResolvedValue(sampleProperties)
+    const onUpdateProperty = vi.fn().mockImplementation(async (id, input) => ({
+      ...sampleProperties.find((item) => item.id === id)!,
+      ...input,
+    }))
+    const onDeleteProperty = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <DashboardPage
+        userRole="Agent"
+        initialAppointments={[]}
+        onLoadManagedProperties={onLoadManagedProperties}
+        onUpdateProperty={onUpdateProperty}
+        onDeleteProperty={onDeleteProperty}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Manage Properties' }))
+
+    const activeCard = await screen.findByTestId('managed-property-10')
+    const inactiveCard = screen.getByTestId('managed-property-11')
+
+    expect(onLoadManagedProperties).toHaveBeenCalledTimes(1)
+    expect(within(activeCard).getByText('Available')).toBeInTheDocument()
+    expect(
+      within(inactiveCard).getByText('Inactive / Off-Market'),
+    ).toBeInTheDocument()
+
+    // Deactivate active listing
+    fireEvent.click(
+      within(activeCard).getByRole('button', { name: 'Deactivate' }),
+    )
+
+    await waitFor(() => {
+      expect(onUpdateProperty).toHaveBeenCalledWith(10, {
+        title: 'Seaside Panorama Apartment',
+        description: 'Bright coastal home.',
+        city: 'Izmir',
+        address: '42 Kordon St',
+        listingType: 'Sale',
+        price: 320000,
+        currency: 'USD',
+        bedrooms: 3,
+        areaSqm: 145,
+        imageUrl: 'https://picsum.photos/seed/prop-10/800/500',
+        isAvailable: false,
+        agentId: 7,
+      })
+      expect(
+        within(activeCard).getByText('Inactive / Off-Market'),
+      ).toBeInTheDocument()
+      expect(
+        within(activeCard).getByRole('button', { name: 'Reactivate' }),
+      ).toBeInTheDocument()
+    })
+
+    // Delete listing with inline confirmation
+    fireEvent.click(
+      within(inactiveCard).getByRole('button', { name: 'Delete' }),
+    )
+    fireEvent.click(
+      within(inactiveCard).getByRole('button', { name: 'Confirm Delete' }),
+    )
+
+    await waitFor(() => {
+      expect(onDeleteProperty).toHaveBeenCalledWith(11)
+      expect(
+        screen.queryByTestId('managed-property-11'),
+      ).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent(
+        '"Central Studio Loft" has been deleted.',
+      )
+    })
   })
 })
