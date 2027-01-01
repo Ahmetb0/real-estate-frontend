@@ -13,6 +13,19 @@ type AuthMode = 'login' | 'register'
 const MIN_PASSWORD_LENGTH = 8
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+function getAuthErrorMessage(mode: AuthMode, error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return 'The server could not be reached. Please try again.'
+  }
+  if (mode === 'login' && error.status === 401) {
+    return 'Email or password is incorrect.'
+  }
+  if (mode === 'register' && error.status === 409) {
+    return 'Email is already registered.'
+  }
+  return error.message
+}
+
 export interface AuthPageProps {
   onAuthSuccess: (session: Session) => void
   loginUser?: (body: LoginRequest) => Promise<Session>
@@ -94,15 +107,7 @@ export function AuthPage({
         onAuthSuccess(session)
       }
     } catch (submitError) {
-      if (!(submitError instanceof ApiError)) {
-        setError('The server could not be reached. Please try again.')
-      } else if (mode === 'login' && submitError.status === 401) {
-        setError('Email or password is incorrect.')
-      } else if (mode === 'register' && submitError.status === 409) {
-        setError('Email is already registered.')
-      } else {
-        setError(submitError.message)
-      }
+      setError(getAuthErrorMessage(mode, submitError))
     } finally {
       setIsSubmitting(false)
     }
