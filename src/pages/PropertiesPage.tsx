@@ -7,6 +7,7 @@ import type { PropertyFilters } from '../components/PropertyFilter'
 export interface PropertiesPageProps {
   /** Pass a stable function, for example getProperties from the API client. */
   loadProperties: (filters: PropertyFilters) => Promise<Property[]>
+  onBookViewing?: (property: Property) => void
 }
 
 interface LoadResult {
@@ -15,7 +16,13 @@ interface LoadResult {
   failed: boolean
 }
 
-function PropertyList({ properties }: { properties: Property[] }) {
+function PropertyList({
+  properties,
+  onBookViewing,
+}: {
+  properties: Property[]
+  onBookViewing?: (property: Property) => void
+}) {
   if (properties.length === 0) {
     return <p>No properties match your filters.</p>
   }
@@ -34,14 +41,17 @@ function PropertyList({ properties }: { properties: Property[] }) {
     >
       {properties.map((property) => (
         <li key={property.id}>
-          <PropertyCard property={property} />
+          <PropertyCard property={property} onBookViewing={onBookViewing} />
         </li>
       ))}
     </ul>
   )
 }
 
-export function PropertiesPage({ loadProperties }: PropertiesPageProps) {
+export function PropertiesPage({
+  loadProperties,
+  onBookViewing,
+}: PropertiesPageProps) {
   // Every apply or retry sets a new object, which triggers a reload.
   const [filters, setFilters] = useState<PropertyFilters>({})
   const [result, setResult] = useState<LoadResult | null>(null)
@@ -95,7 +105,10 @@ export function PropertiesPage({ loadProperties }: PropertiesPageProps) {
             </button>
           </div>
         ) : (
-          <PropertyList properties={properties} />
+          <PropertyList
+            properties={properties}
+            onBookViewing={onBookViewing}
+          />
         )}
       </section>
     </main>

@@ -13,6 +13,7 @@ export interface Property {
 
 export interface PropertyCardProps {
   property: Property
+  onBookViewing?: (property: Property) => void
 }
 
 function formatPrice({ price, currency, listingType }: Property): string {
@@ -24,7 +25,7 @@ function formatFeatures({ bedrooms, areaSqm }: Property): string {
   return `${bedrooms} ${bedrooms === 1 ? 'bedroom' : 'bedrooms'}, ${areaSqm} m²`
 }
 
-export function PropertyCard({ property }: PropertyCardProps) {
+export function PropertyCard({ property, onBookViewing }: PropertyCardProps) {
   return (
     <article
       style={{
@@ -32,6 +33,8 @@ export function PropertyCard({ property }: PropertyCardProps) {
         borderRadius: '8px',
         overflow: 'hidden',
         height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
       <div
@@ -45,7 +48,15 @@ export function PropertyCard({ property }: PropertyCardProps) {
       >
         No photo available
       </div>
-      <div style={{ display: 'grid', gap: '8px', padding: '14px' }}>
+      <div
+        style={{
+          display: 'grid',
+          gap: '8px',
+          padding: '14px',
+          flex: 1,
+          alignContent: 'start',
+        }}
+      >
         <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
           {property.listingType === 'Rent' ? 'For Rent' : 'For Sale'}
         </span>
@@ -55,6 +66,24 @@ export function PropertyCard({ property }: PropertyCardProps) {
         <strong style={{ color: 'var(--text-h)' }}>
           {formatPrice(property)}
         </strong>
+        {onBookViewing && (
+          <button
+            type="button"
+            onClick={() => onBookViewing(property)}
+            style={{
+              marginTop: '6px',
+              padding: '8px 12px',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: 'var(--accent)',
+              color: '#fff',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Book Viewing
+          </button>
+        )}
       </div>
     </article>
   )
