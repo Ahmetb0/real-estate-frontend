@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { CSSProperties, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { validateBookingForm } from '../utils/bookingValidation'
 import type {
   BookingFormErrors,
@@ -19,19 +19,6 @@ export interface BookingFormProps {
   isSubmitting?: boolean
   submitError?: string | null
   now?: () => Date
-}
-
-const INPUT_STYLE: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  padding: '8px',
-  boxSizing: 'border-box',
-}
-
-const ERROR_TEXT_STYLE: CSSProperties = {
-  color: '#dc2626',
-  fontSize: '0.85rem',
-  marginTop: '4px',
 }
 
 function createInitialValues(propertyId: string): BookingFormValues {
@@ -107,18 +94,16 @@ export function BookingForm({
       onSubmit={handleSubmit}
       noValidate
       aria-label="Book viewing appointment"
-      style={{
-        display: 'grid',
-        gap: '12px',
-        textAlign: 'left',
-        padding: '16px',
-        border: '1px solid var(--border)',
-        borderRadius: '8px',
-      }}
+      className="booking-form"
     >
-      <h2>Book a Viewing Appointment</h2>
+      <div className="booking-form-header">
+        <h2>Book a Viewing Appointment</h2>
+        <p className="booking-form-subtitle">
+          Choose a listing and your preferred viewing window.
+        </p>
+      </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor="booking-property">Property</label>
         {properties.length > 0 ? (
           <select
@@ -127,7 +112,7 @@ export function BookingForm({
             value={values.propertyId}
             onChange={(event) => updateField('propertyId', event.target.value)}
             aria-invalid={Boolean(errors.propertyId)}
-            style={INPUT_STYLE}
+            className="form-input"
           >
             <option value="">Select a property</option>
             {properties.map((property) => (
@@ -147,17 +132,17 @@ export function BookingForm({
             onChange={(event) => updateField('propertyId', event.target.value)}
             aria-invalid={Boolean(errors.propertyId)}
             placeholder="Enter property ID"
-            style={INPUT_STYLE}
+            className="form-input"
           />
         )}
         {errors.propertyId && (
-          <p role="alert" style={ERROR_TEXT_STYLE}>
+          <p role="alert" className="form-error">
             {errors.propertyId}
           </p>
         )}
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor="booking-visitor-name">Visitor Name</label>
         <input
           id="booking-visitor-name"
@@ -167,16 +152,16 @@ export function BookingForm({
           onChange={(event) => updateField('visitorName', event.target.value)}
           aria-invalid={Boolean(errors.visitorName)}
           placeholder="Full name"
-          style={INPUT_STYLE}
+          className="form-input"
         />
         {errors.visitorName && (
-          <p role="alert" style={ERROR_TEXT_STYLE}>
+          <p role="alert" className="form-error">
             {errors.visitorName}
           </p>
         )}
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor="booking-start-time">Start Time</label>
         <input
           id="booking-start-time"
@@ -185,16 +170,16 @@ export function BookingForm({
           value={values.startTime}
           onChange={(event) => updateField('startTime', event.target.value)}
           aria-invalid={Boolean(errors.startTime)}
-          style={INPUT_STYLE}
+          className="form-input"
         />
         {errors.startTime && (
-          <p role="alert" style={ERROR_TEXT_STYLE}>
+          <p role="alert" className="form-error">
             {errors.startTime}
           </p>
         )}
       </div>
 
-      <div>
+      <div className="form-field">
         <label htmlFor="booking-end-time">End Time</label>
         <input
           id="booking-end-time"
@@ -203,23 +188,23 @@ export function BookingForm({
           value={values.endTime}
           onChange={(event) => updateField('endTime', event.target.value)}
           aria-invalid={Boolean(errors.endTime)}
-          style={INPUT_STYLE}
+          className="form-input"
         />
         {errors.endTime && (
-          <p role="alert" style={ERROR_TEXT_STYLE}>
+          <p role="alert" className="form-error">
             {errors.endTime}
           </p>
         )}
       </div>
 
       {displayedSubmitError && (
-        <p role="alert" style={ERROR_TEXT_STYLE}>
+        <p role="alert" className="form-error">
           {displayedSubmitError}
         </p>
       )}
 
       {submittedNotice && (
-        <p role="status" style={{ color: '#15803d', fontSize: '0.9rem' }}>
+        <p role="status" className="form-notice">
           {submittedNotice}
         </p>
       )}
@@ -227,15 +212,7 @@ export function BookingForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        style={{
-          padding: '10px 16px',
-          borderRadius: '6px',
-          border: 'none',
-          backgroundColor: 'var(--accent)',
-          color: '#fff',
-          fontWeight: 600,
-          cursor: isSubmitting ? 'not-allowed' : 'pointer',
-        }}
+        className="btn-primary booking-submit-btn"
       >
         {isSubmitting ? 'Booking...' : 'Book Appointment'}
       </button>

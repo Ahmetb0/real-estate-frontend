@@ -1,29 +1,23 @@
 import { useState } from 'react'
+import { AppointmentCard } from '../components/AppointmentCard'
+import type { DashboardAppointment } from '../components/AppointmentCard'
 import { BookingForm } from '../components/BookingForm'
 import type { BookingPropertyOption } from '../components/BookingForm'
-import { StatusBadge } from '../components/StatusBadge'
-import {
-  canTransitionStatus,
-  getAppointmentActionGuards,
-} from '../utils/appointmentStatusGuard'
+import { canTransitionStatus } from '../utils/appointmentStatusGuard'
 import type { AppointmentStatus } from '../utils/appointmentStatusGuard'
 import type { BookingFormValues } from '../utils/bookingValidation'
+import { AdminDashboardPage } from './AdminDashboardPage'
 
-export interface DashboardAppointment {
-  id: string
-  propertyId: string
-  propertyTitle?: string
-  visitorName: string
-  startTime: string
-  endTime: string
-  status: AppointmentStatus
-}
+export type { DashboardAppointment }
 
 export interface DashboardPageProps {
   appointments?: DashboardAppointment[]
   initialAppointments?: DashboardAppointment[]
   properties?: BookingPropertyOption[]
   initialPropertyId?: string
+  isAuthenticated?: boolean
+  userRole?: string | null
+  onRequireAuth?: () => void
   onCreateAppointment?: (values: BookingFormValues) => void | Promise<void>
   onCancelAppointment?: (appointmentId: string) => void | Promise<void>
   onConfirmAppointment?: (appointmentId: string) => void | Promise<void>
@@ -31,9 +25,9 @@ export interface DashboardPageProps {
   now?: () => Date
 }
 
-type StatusFilter = 'All' | AppointmentStatus
+type StatusFilter = 'All' | AppointmentStatus | 'Pending Late Cancel'
 
-const STATUS_FILTERS: readonly StatusFilter[] = [
+const BASE_STATUS_FILTERS: readonly StatusFilter[] = [
   'All',
   'Pending',
   'Confirmed',
@@ -41,75 +35,11 @@ const STATUS_FILTERS: readonly StatusFilter[] = [
   'Completed',
 ]
 
-function AppointmentCard({
-  appointment,
-  onStatusChange,
-}: {
-  appointment: DashboardAppointment
-  onStatusChange: (
-    appointment: DashboardAppointment,
-    nextStatus: AppointmentStatus,
-  ) => void
-}) {
-  const guards = getAppointmentActionGuards(appointment.status)
-
-  return (
-    <li
-      data-testid={`appointment-card-${appointment.id}`}
-      style={{
-        border: '1px solid var(--border)',
-        borderRadius: '8px',
-        padding: '14px',
-        display: 'grid',
-        gap: '8px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '12px',
-        }}
-      >
-        <strong>{appointment.propertyTitle ?? appointment.propertyId}</strong>
-        <StatusBadge status={appointment.status} />
-      </div>
-
-      <div>
-        <span>Visitor: {appointment.visitorName}</span>
-      </div>
-      <div style={{ fontSize: '0.9rem' }}>
-        <span>
-          {appointment.startTime} — {appointment.endTime}
-        </span>
-      </div>
-
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          disabled={!guards.canConfirm}
-          onClick={() => onStatusChange(appointment, 'Confirmed')}
-        >
-          Confirm
-        </button>
-        <button
-          type="button"
-          disabled={!guards.canComplete}
-          onClick={() => onStatusChange(appointment, 'Completed')}
-        >
-          Complete
-        </button>
-        <button
-          type="button"
-          disabled={!guards.canCancel}
-          onClick={() => onStatusChange(appointment, 'Cancelled')}
-        >
-          Cancel
-        </button>
-      </div>
-    </li>
-  )
+function resolveStaffRole(role?: string | null): 'Admin' | 'Agent' | null {
+  const normalized = role?.trim().toLowerCase() ?? ''
+  if (normalized === 'admin') return 'Admin'
+  if (normalized === 'agent') return 'Agent'
+  return null
 }
 
 export function DashboardPage({
@@ -117,6 +47,9 @@ export function DashboardPage({
   initialAppointments = [],
   properties = [],
   initialPropertyId,
+  isAuthenticated = true,
+  userRole = 'Customer',
+  onRequireAuth,
   onCreateAppointment,
   onCancelAppointment,
   onConfirmAppointment,
@@ -127,6 +60,8 @@ export function DashboardPage({
     useState<DashboardAppointment[]>(initialAppointments)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('All')
 
+  const staffRole = isAuthenticated ? resolveStaffRole(userRole) : null
+  const canManageStatus = staffRole !== null
   const isControlled = controlledAppointments !== undefined
   const appointments = isControlled
     ? controlledAppointments
@@ -156,6 +91,12 @@ export function DashboardPage({
     appointment: DashboardAppointment,
     nextStatus: AppointmentStatus,
   ) => {
+    if (
+      (nextStatus === 'Confirmed' || nextStatus === 'Completed') &&
+      !canManageStatus
+    ) {
+      return
+    }
     if (!canTransitionStatus(appointment.status, nextStatus)) {
       return
     }
@@ -177,91 +118,165 @@ export function DashboardPage({
     }
   }
 
+  if (staffRole !== null) {
+    return (
+      <AdminDashboardPage
+        roleLabel={staffRole}
+        appointments={appointments}
+        onStatusChange={handleStatusChange}
+      />
+    )
+  }
+
+  const hasLateCancel = appointments.some((item) => item.isPendingLateCancel)
+  const statusFilters: readonly StatusFilter[] = hasLateCancel
+    ? [...BASE_STATUS_FILTERS, 'Pending Late Cancel']
+    : BASE_STATUS_FILTERS
+
+  const effectiveFilter =
+    statusFilter === 'Pending Late Cancel' && !hasLateCancel
+      ? 'All'
+      : statusFilter
+
   const filteredAppointments =
-    statusFilter === 'All'
+    effectiveFilter === 'All'
       ? appointments
-      : appointments.filter((item) => item.status === statusFilter)
+      : effectiveFilter === 'Pending Late Cancel'
+        ? appointments.filter((item) => item.isPendingLateCancel)
+        : appointments.filter((item) => item.status === effectiveFilter)
+
+  const summary = {
+    total: appointments.length,
+    pending: appointments.filter((item) => item.status === 'Pending').length,
+    confirmed: appointments.filter((item) => item.status === 'Confirmed')
+      .length,
+    cancelled: appointments.filter((item) => item.status === 'Cancelled')
+      .length,
+  }
 
   return (
-    <main
-      style={{
-        display: 'grid',
-        gap: '24px',
-        padding: '24px',
-        textAlign: 'left',
-      }}
-    >
-      <header>
+    <main className="page-container dashboard-page">
+      <header className="page-header">
         <h1>Appointment Dashboard</h1>
-        <p>Schedule viewing appointments and manage their statuses.</p>
+        <p>Schedule viewing appointments and track your bookings.</p>
       </header>
 
-      <BookingForm
-        key={initialPropertyId ?? 'default'}
-        properties={properties}
-        initialPropertyId={initialPropertyId}
-        onSubmit={handleCreateAppointment}
-        now={now}
-      />
+      <div className="dashboard-layout">
+        <aside className="dashboard-sidebar">
+          {!isAuthenticated && (
+            <div className="booking-auth-callout">
+              <div className="booking-auth-callout-text">
+                <strong>Sign in required to book</strong>
+                <p>
+                  Log in or create a Customer account to submit viewing requests
+                  and see your saved appointments.
+                </p>
+              </div>
+              {onRequireAuth && (
+                <button
+                  type="button"
+                  className="btn-primary booking-auth-cta"
+                  onClick={onRequireAuth}
+                >
+                  Sign In / Register
+                </button>
+              )}
+            </div>
+          )}
 
-      <section aria-label="Appointment list">
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '8px',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '12px',
-          }}
-        >
-          <h2>Appointments ({filteredAppointments.length})</h2>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {STATUS_FILTERS.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setStatusFilter(filter)}
-                aria-pressed={statusFilter === filter}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  border: '1px solid var(--border)',
-                  backgroundColor:
-                    statusFilter === filter
-                      ? 'var(--accent-bg)'
-                      : 'transparent',
-                  cursor: 'pointer',
-                }}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-        </div>
+          <BookingForm
+            key={initialPropertyId ?? 'default'}
+            properties={properties}
+            initialPropertyId={initialPropertyId}
+            onSubmit={handleCreateAppointment}
+            now={now}
+          />
+        </aside>
 
-        {filteredAppointments.length === 0 ? (
-          <p>No appointments found.</p>
-        ) : (
-          <ul
-            style={{
-              listStyle: 'none',
-              padding: 0,
-              margin: 0,
-              display: 'grid',
-              gap: '12px',
-            }}
+        <div className="dashboard-main">
+          <section
+            className="dashboard-kpi-grid"
+            aria-label="Appointment summary"
           >
-            {filteredAppointments.map((appointment) => (
-              <AppointmentCard
-                key={appointment.id}
-                appointment={appointment}
-                onStatusChange={handleStatusChange}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+            <div className="kpi-card">
+              <span className="kpi-label">Total</span>
+              <strong className="kpi-value">{summary.total}</strong>
+            </div>
+            <div className="kpi-card is-pending">
+              <span className="kpi-label">Pending</span>
+              <strong className="kpi-value">{summary.pending}</strong>
+            </div>
+            <div className="kpi-card is-confirmed">
+              <span className="kpi-label">Confirmed</span>
+              <strong className="kpi-value">{summary.confirmed}</strong>
+            </div>
+            <div className="kpi-card is-cancelled">
+              <span className="kpi-label">Cancelled</span>
+              <strong className="kpi-value">{summary.cancelled}</strong>
+            </div>
+          </section>
+
+          <section
+            aria-label="Appointment list"
+            className="dashboard-appointments-panel"
+          >
+            <div className="dashboard-appointments-header">
+              <h2>
+                {isAuthenticated
+                  ? `Appointments (${filteredAppointments.length})`
+                  : 'Appointments'}
+              </h2>
+              {isAuthenticated && (
+                <div className="filter-pill-group">
+                  {statusFilters.map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      onClick={() => setStatusFilter(filter)}
+                      aria-pressed={effectiveFilter === filter}
+                      className={`filter-pill${effectiveFilter === filter ? ' is-active' : ''}`}
+                    >
+                      {filter}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {!isAuthenticated ? (
+              <div className="dashboard-empty-state">
+                <p className="dashboard-empty-title">
+                  Sign in to view your appointments.
+                </p>
+                <p className="dashboard-empty-subtitle">
+                  Sign in with your Customer, Agent, or Admin account to view
+                  and manage viewing appointments.
+                </p>
+              </div>
+            ) : filteredAppointments.length === 0 ? (
+              <div className="dashboard-empty-state">
+                <p className="dashboard-empty-title">No appointments found.</p>
+                <p className="dashboard-empty-subtitle">
+                  {effectiveFilter !== 'All'
+                    ? 'Try switching to another status filter to view more appointments.'
+                    : 'Use the booking form on the left to schedule your first property viewing.'}
+                </p>
+              </div>
+            ) : (
+              <ul className="appointment-list">
+                {filteredAppointments.map((appointment) => (
+                  <AppointmentCard
+                    key={appointment.id}
+                    appointment={appointment}
+                    canManageStatus={false}
+                    onStatusChange={handleStatusChange}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </main>
   )
 }

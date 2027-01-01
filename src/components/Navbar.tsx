@@ -16,6 +16,13 @@ const VIEW_HASHES: Record<AppView, string> = {
   auth: '#/auth',
 }
 
+function getDashboardNavLabel(role?: string | null): string {
+  const normalized = role?.trim().toLowerCase() ?? ''
+  if (normalized === 'admin') return 'Admin Dashboard'
+  if (normalized === 'agent') return 'Agent Dashboard'
+  return 'Dashboard'
+}
+
 export function Navbar({
   activeView,
   onNavigate,
@@ -29,6 +36,8 @@ export function Navbar({
     event.preventDefault()
     onNavigate(view)
   }
+
+  const dashboardLabel = getDashboardNavLabel(currentUser?.role)
 
   return (
     <header className="navbar">
@@ -64,7 +73,7 @@ export function Navbar({
             aria-current={activeView === 'dashboard' ? 'page' : undefined}
             onClick={(event) => handleNavigate(event, 'dashboard')}
           >
-            Dashboard
+            {dashboardLabel}
           </a>
         </nav>
 
