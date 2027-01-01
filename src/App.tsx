@@ -2,10 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ApiError,
   cancelAppointment,
+  completeAppointment,
+  confirmAppointment,
   createAppointment,
   getAppointments,
   getProperties,
+  getStoredSession,
   logout,
+  persistSession,
 } from './api/client'
 import type { BookingPropertyOption } from './components/BookingForm'
 import { Navbar } from './components/Navbar'
@@ -16,7 +20,11 @@ import { AuthPage } from './pages/AuthPage'
 import { DashboardPage } from './pages/DashboardPage'
 import type { DashboardAppointment } from './pages/DashboardPage'
 import { PropertiesPage } from './pages/PropertiesPage'
-import type { Appointment, Session } from './types/models'
+import type {
+  Appointment,
+  AppointmentStatus as ApiAppointmentStatus,
+  Session,
+} from './types/models'
 import type { AppointmentStatus as DashboardStatus } from './utils/appointmentStatusGuard'
 import type { BookingFormValues } from './utils/bookingValidation'
 import './App.css'
@@ -29,7 +37,12 @@ const VIEW_HASHES: Record<AppView, string> = {
 
 function parseHashView(hash: string): AppView {
   const normalized = hash.replace(/^#\/?/, '').trim().toLowerCase()
-  if (normalized === 'dashboard' || normalized === 'appointments') {
+  if (
+    normalized === 'dashboard' ||
+    normalized === 'appointments' ||
+    normalized === 'admin' ||
+    normalized === 'agent'
+  ) {
     return 'dashboard'
   }
   if (
@@ -42,20 +55,26 @@ function parseHashView(hash: string): AppView {
   return 'properties'
 }
 
-function mapApiStatus(status: string): DashboardStatus {
-  const normalized = status.replace(/_/g, '').toLowerCase()
+function normalizeApiStatus(status: string): ApiAppointmentStatus {
+  const normalized = status.replace(/[\s_-]+/g, '').toLowerCase()
   switch (normalized) {
     case 'confirmed':
       return 'Confirmed'
     case 'cancelled':
+    case 'canceled':
       return 'Cancelled'
     case 'completed':
       return 'Completed'
-    case 'pending':
     case 'pendinglatecancel':
+      return 'PendingLateCancel'
+    case 'pending':
     default:
       return 'Pending'
   }
+}
+
+function toDashboardStatus(status: ApiAppointmentStatus): DashboardStatus {
+  return status === 'PendingLateCancel' ? 'Pending' : status
 }
 
 function mergePropertyLists(
@@ -76,7 +95,9 @@ function App() {
   const [activeView, setActiveView] = useState<AppView>(() =>
     parseHashView(window.location.hash),
   )
-  const [session, setSession] = useState<Session | null>(null)
+  const [session, setSession] = useState<Session | null>(() =>
+    getStoredSession(),
+  )
   const [properties, setProperties] = useState<CardProperty[]>([])
   const [selectedPropertyId, setSelectedPropertyId] = useState<string>('')
   const [rawAppointments, setRawAppointments] = useState<Appointment[]>([])
@@ -105,10 +126,13 @@ function App() {
 
   const loadProperties = useCallback(async (filters: PropertyFilters) => {
     const loaded = await getProperties(filters)
+    const isUnfiltered =
+      !filters.city &&
+      filters.minPrice === undefined &&
+      filters.maxPrice === undefined &&
+      !filters.listingType
     setProperties((prev) =>
-      !filters.city && filters.maxPrice === undefined
-        ? loaded
-        : mergePropertyLists(prev, loaded),
+      isUnfiltered ? loaded : mergePropertyLists(prev, loaded),
     )
     return loaded
   }, [])
@@ -187,6 +211,7 @@ function App() {
 
   const handleAuthSuccess = useCallback(
     (nextSession: Session) => {
+      persistSession(nextSession)
       setSession(nextSession)
       setLoadedAppointmentsSession(null)
       setDashboardError(null)
@@ -222,20 +247,25 @@ function App() {
       properties.map((property) => [property.id, property.title]),
     )
 
-    return rawAppointments.map((appointment) => ({
-      id: String(appointment.id),
-      propertyId: String(appointment.propertyListingId),
-      propertyTitle:
-        titleById.get(appointment.propertyListingId) ??
-        `Property #${appointment.propertyListingId}`,
-      visitorName:
-        appointment.notes?.trim() ||
-        session?.user.fullName ||
-        `Customer #${appointment.customerUserId}`,
-      startTime: appointment.startUtc,
-      endTime: appointment.endUtc,
-      status: mapApiStatus(appointment.status),
-    }))
+    return rawAppointments.map((appointment) => {
+      const normalizedStatus = normalizeApiStatus(appointment.status)
+      return {
+        id: String(appointment.id),
+        propertyId: String(appointment.propertyListingId),
+        propertyTitle:
+          titleById.get(appointment.propertyListingId) ??
+          `Property #${appointment.propertyListingId}`,
+        visitorName:
+          session?.user.id === appointment.customerUserId
+            ? session.user.fullName
+            : `Customer #${appointment.customerUserId}`,
+        notes: appointment.notes?.trim() || undefined,
+        startTime: appointment.startUtc,
+        endTime: appointment.endUtc,
+        status: toDashboardStatus(normalizedStatus),
+        isPendingLateCancel: normalizedStatus === 'PendingLateCancel',
+      }
+    })
   }, [properties, rawAppointments, session])
 
   const handleCreateAppointment = useCallback(
@@ -265,6 +295,7 @@ function App() {
           logout()
           setSession(null)
           setRawAppointments([])
+          setLoadedAppointmentsSession(null)
         }
         throw error
       }
@@ -289,25 +320,28 @@ function App() {
 
       try {
         const result = await cancelAppointment(numericId)
-        const nextStatus =
-          result.status === 'PENDING_LATE_CANCEL'
-            ? 'PendingLateCancel'
-            : mapApiStatus(result.status)
-        setRawAppointments((prev) =>
-          prev.map((item) =>
-            item.id === numericId ? { ...item, status: nextStatus } : item,
-          ),
-        )
-        if (result.status === 'PENDING_LATE_CANCEL') {
-          setDashboardNotice(
-            'Late cancellation requested and sent for agent review.',
+        if (result?.status) {
+          const nextStatus = normalizeApiStatus(result.status)
+          setRawAppointments((prev) =>
+            prev.map((item) =>
+              item.id === numericId ? { ...item, status: nextStatus } : item,
+            ),
           )
+          if (nextStatus === 'PendingLateCancel') {
+            setDashboardNotice(
+              'Late cancellation requested and sent for agent review.',
+            )
+          }
+        } else {
+          const refreshed = await getAppointments()
+          setRawAppointments(refreshed)
         }
       } catch (error: unknown) {
         if (error instanceof ApiError && error.status === 401) {
           logout()
           setSession(null)
           setRawAppointments([])
+          setLoadedAppointmentsSession(null)
         }
         setDashboardError(
           error instanceof Error
@@ -319,23 +353,99 @@ function App() {
     [session],
   )
 
-  const handleConfirmAppointment = useCallback((appointmentId: string) => {
-    const numericId = Number(appointmentId)
-    setRawAppointments((prev) =>
-      prev.map((item) =>
-        item.id === numericId ? { ...item, status: 'Confirmed' } : item,
-      ),
-    )
-  }, [])
+  const handleConfirmAppointment = useCallback(
+    async (appointmentId: string) => {
+      setDashboardError(null)
+      setDashboardNotice(null)
 
-  const handleCompleteAppointment = useCallback((appointmentId: string) => {
-    const numericId = Number(appointmentId)
-    setRawAppointments((prev) =>
-      prev.map((item) =>
-        item.id === numericId ? { ...item, status: 'Completed' } : item,
-      ),
-    )
-  }, [])
+      if (!session) {
+        setDashboardError('Please sign in to confirm an appointment.')
+        return
+      }
+
+      const numericId = Number(appointmentId)
+      if (!Number.isInteger(numericId) || numericId <= 0) {
+        return
+      }
+
+      try {
+        const updated = await confirmAppointment(numericId)
+        if (updated?.status) {
+          const nextStatus = normalizeApiStatus(updated.status)
+          setRawAppointments((prev) =>
+            prev.map((item) =>
+              item.id === numericId
+                ? { ...item, ...updated, status: nextStatus }
+                : item,
+            ),
+          )
+        } else {
+          const refreshed = await getAppointments()
+          setRawAppointments(refreshed)
+        }
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+          logout()
+          setSession(null)
+          setRawAppointments([])
+          setLoadedAppointmentsSession(null)
+        }
+        setDashboardError(
+          error instanceof Error
+            ? error.message
+            : 'Appointment could not be confirmed.',
+        )
+      }
+    },
+    [session],
+  )
+
+  const handleCompleteAppointment = useCallback(
+    async (appointmentId: string) => {
+      setDashboardError(null)
+      setDashboardNotice(null)
+
+      if (!session) {
+        setDashboardError('Please sign in to complete an appointment.')
+        return
+      }
+
+      const numericId = Number(appointmentId)
+      if (!Number.isInteger(numericId) || numericId <= 0) {
+        return
+      }
+
+      try {
+        const updated = await completeAppointment(numericId)
+        if (updated?.status) {
+          const nextStatus = normalizeApiStatus(updated.status)
+          setRawAppointments((prev) =>
+            prev.map((item) =>
+              item.id === numericId
+                ? { ...item, ...updated, status: nextStatus }
+                : item,
+            ),
+          )
+        } else {
+          const refreshed = await getAppointments()
+          setRawAppointments(refreshed)
+        }
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+          logout()
+          setSession(null)
+          setRawAppointments([])
+          setLoadedAppointmentsSession(null)
+        }
+        setDashboardError(
+          error instanceof Error
+            ? error.message
+            : 'Appointment could not be completed.',
+        )
+      }
+    },
+    [session],
+  )
 
   return (
     <div className="app-shell">
@@ -356,22 +466,6 @@ function App() {
 
         {activeView === 'dashboard' && (
           <div className="dashboard-wrapper">
-            {!session && (
-              <div className="session-banner" role="status">
-                <span>
-                  Sign in to view your saved appointments and submit booking
-                  requests.
-                </span>
-                <button
-                  type="button"
-                  className="session-banner-btn"
-                  onClick={() => navigate('auth')}
-                >
-                  Sign In
-                </button>
-              </div>
-            )}
-
             {appointmentsLoading && (
               <p role="status" className="dashboard-feedback">
                 Loading appointments...
@@ -394,6 +488,9 @@ function App() {
               appointments={dashboardAppointments}
               properties={bookingPropertyOptions}
               initialPropertyId={selectedPropertyId}
+              isAuthenticated={Boolean(session)}
+              userRole={session?.user.role ?? null}
+              onRequireAuth={() => navigate('auth')}
               onCreateAppointment={handleCreateAppointment}
               onCancelAppointment={handleCancelAppointment}
               onConfirmAppointment={handleConfirmAppointment}

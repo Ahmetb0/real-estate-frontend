@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 export interface Property {
   id: number
   title: string
@@ -8,6 +10,7 @@ export interface Property {
   currency: string
   bedrooms: number
   areaSqm: number
+  imageUrl?: string | null
   isAvailable: boolean
 }
 
@@ -26,64 +29,60 @@ function formatFeatures({ bedrooms, areaSqm }: Property): string {
 }
 
 export function PropertyCard({ property, onBookViewing }: PropertyCardProps) {
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const imageUrl = property.imageUrl?.trim() ?? ''
+  const showImage = imageUrl !== '' && failedImageUrl !== imageUrl
+  const isRent = property.listingType === 'Rent'
+
   return (
-    <article
-      style={{
-        border: '1px solid var(--border)',
-        borderRadius: '8px',
-        overflow: 'hidden',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <div
-        style={{
-          display: 'grid',
-          placeItems: 'center',
-          height: '140px',
-          background: 'var(--code-bg)',
-          fontSize: '0.85rem',
-        }}
-      >
-        No photo available
-      </div>
-      <div
-        style={{
-          display: 'grid',
-          gap: '8px',
-          padding: '14px',
-          flex: 1,
-          alignContent: 'start',
-        }}
-      >
-        <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-          {property.listingType === 'Rent' ? 'For Rent' : 'For Sale'}
-        </span>
-        <h2 style={{ margin: 0 }}>{property.title}</h2>
-        <p>{property.address || property.city}</p>
-        <p>{formatFeatures(property)}</p>
-        <strong style={{ color: 'var(--text-h)' }}>
-          {formatPrice(property)}
-        </strong>
-        {onBookViewing && (
-          <button
-            type="button"
-            onClick={() => onBookViewing(property)}
+    <article className="property-card">
+      <div className="property-card-media">
+        {showImage ? (
+          <img
+            src={imageUrl}
+            alt={property.title}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setFailedImageUrl(imageUrl)}
+            className="property-card-img"
             style={{
-              marginTop: '6px',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              border: 'none',
-              backgroundColor: 'var(--accent)',
-              color: '#fff',
-              fontWeight: 600,
-              cursor: 'pointer',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
             }}
-          >
-            Book Viewing
-          </button>
+          />
+        ) : (
+          <span className="property-card-fallback">No photo available</span>
         )}
+      </div>
+
+      <div className="property-card-body">
+        <span
+          className={`listing-type-badge${isRent ? ' is-rent' : ' is-sale'}`}
+        >
+          {isRent ? 'For Rent' : 'For Sale'}
+        </span>
+        <h2 className="property-card-title">{property.title}</h2>
+        <p className="property-card-location">
+          {property.address || property.city}
+        </p>
+        <p className="property-card-features">{formatFeatures(property)}</p>
+
+        <div className="property-card-footer">
+          <strong className="property-card-price">
+            {formatPrice(property)}
+          </strong>
+          {onBookViewing && (
+            <button
+              type="button"
+              onClick={() => onBookViewing(property)}
+              className="btn-primary property-card-cta"
+            >
+              Book Viewing
+            </button>
+          )}
+        </div>
       </div>
     </article>
   )

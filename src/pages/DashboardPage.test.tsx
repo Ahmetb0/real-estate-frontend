@@ -18,6 +18,7 @@ const SAMPLE_APPOINTMENTS: DashboardAppointment[] = [
     propertyId: 'prop-1',
     propertyTitle: 'Seaside Villa',
     visitorName: 'Ali Yilmaz',
+    notes: 'Initial property walkthrough.',
     startTime: '2026-06-02T10:00:00Z',
     endTime: '2026-06-02T11:00:00Z',
     status: 'Pending',
@@ -55,13 +56,22 @@ describe('DashboardPage', () => {
   afterEach(() => {
     cleanup()
   })
-  it('enforces appointmentStatusGuard button restrictions per status', () => {
+
+  it('renders dedicated Agent Dashboard with status guard restrictions and no customer booking form', () => {
     render(
       <DashboardPage
+        userRole="Agent"
         initialAppointments={SAMPLE_APPOINTMENTS}
         now={() => FIXED_NOW}
       />,
     )
+
+    expect(
+      screen.getByRole('heading', { name: 'Agent Dashboard' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Book a Viewing Appointment' }),
+    ).not.toBeInTheDocument()
 
     const pendingRow = screen.getByTestId('appointment-card-apt-1')
     expect(
@@ -108,11 +118,132 @@ describe('DashboardPage', () => {
     ).toBeDisabled()
   })
 
+  it('renders Admin Dashboard with Pending Late Cancel filter and management actions', () => {
+    render(
+      <DashboardPage
+        userRole="admin"
+        initialAppointments={[
+          { ...SAMPLE_APPOINTMENTS[0], isPendingLateCancel: true },
+          SAMPLE_APPOINTMENTS[1],
+        ]}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', { name: 'Admin Dashboard' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Book a Viewing Appointment' }),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pending Late Cancel' }))
+
+    expect(screen.getByTestId('appointment-card-apt-1')).toBeInTheDocument()
+    expect(
+      screen.queryByTestId('appointment-card-apt-2'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('hides Confirm and Complete buttons for Customer role and enforces Cancel guard', () => {
+    render(
+      <DashboardPage
+        userRole="Customer"
+        initialAppointments={SAMPLE_APPOINTMENTS}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', { name: 'Book a Viewing Appointment' }),
+    ).toBeInTheDocument()
+
+    const pendingRow = screen.getByTestId('appointment-card-apt-1')
+    expect(
+      within(pendingRow).queryByRole('button', { name: /confirm/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(pendingRow).queryByRole('button', { name: /complete/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(pendingRow).getByRole('button', { name: /cancel/i }),
+    ).toBeEnabled()
+
+    const confirmedRow = screen.getByTestId('appointment-card-apt-2')
+    expect(
+      within(confirmedRow).queryByRole('button', { name: /confirm/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(confirmedRow).queryByRole('button', { name: /complete/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(confirmedRow).getByRole('button', { name: /cancel/i }),
+    ).toBeEnabled()
+
+    const cancelledRow = screen.getByTestId('appointment-card-apt-3')
+    expect(
+      within(cancelledRow).getByRole('button', { name: /cancel/i }),
+    ).toBeDisabled()
+
+    const completedRow = screen.getByTestId('appointment-card-apt-4')
+    expect(
+      within(completedRow).getByRole('button', { name: /cancel/i }),
+    ).toBeDisabled()
+  })
+
+  it('shows a sign-in prompt and hides management controls when unauthenticated', () => {
+    const onRequireAuth = vi.fn()
+
+    render(
+      <DashboardPage
+        isAuthenticated={false}
+        userRole="Admin"
+        initialAppointments={SAMPLE_APPOINTMENTS}
+        onRequireAuth={onRequireAuth}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    expect(screen.getByText('Sign in required to book')).toBeInTheDocument()
+    expect(
+      screen.getByText('Sign in to view your appointments.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^confirm$/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^complete$/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('appointment-card-apt-1'),
+    ).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In / Register' }))
+    expect(onRequireAuth).toHaveBeenCalledTimes(1)
+  })
+
+  it('displays Notes label separately from Visitor label', () => {
+    render(
+      <DashboardPage
+        userRole="Customer"
+        initialAppointments={[SAMPLE_APPOINTMENTS[0]]}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    const card = screen.getByTestId('appointment-card-apt-1')
+    expect(within(card).getByText('Visitor: Ali Yilmaz')).toBeInTheDocument()
+    expect(
+      within(card).getByText('Notes: Initial property walkthrough.'),
+    ).toBeInTheDocument()
+  })
+
   it('cancels a Pending appointment and updates its badge and button state', async () => {
     const onCancelAppointment = vi.fn()
 
     render(
       <DashboardPage
+        userRole="Customer"
         initialAppointments={[SAMPLE_APPOINTMENTS[0]]}
         onCancelAppointment={onCancelAppointment}
         now={() => FIXED_NOW}
@@ -134,6 +265,7 @@ describe('DashboardPage', () => {
   it('creates a new Pending appointment from the embedded booking form', async () => {
     render(
       <DashboardPage
+        userRole="Customer"
         properties={[{ id: 'prop-1', title: 'Seaside Villa', city: 'Izmir' }]}
         initialAppointments={[]}
         now={() => FIXED_NOW}

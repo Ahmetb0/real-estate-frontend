@@ -12,6 +12,7 @@ export interface LoginRequest {
 
 export interface RegisterRequest extends LoginRequest {
   fullName: string
+  role?: string
 }
 
 export interface Session {
@@ -22,7 +23,9 @@ export interface Session {
 
 export interface PropertyFilters {
   city?: string
+  minPrice?: number
   maxPrice?: number
+  listingType?: string
 }
 
 export interface Property {
@@ -36,6 +39,7 @@ export interface Property {
   currency: string
   bedrooms: number
   areaSqm: number
+  imageUrl?: string | null
   isAvailable: boolean
   agentId: number
   agentName: string
@@ -66,7 +70,12 @@ export interface Appointment extends CreateAppointmentRequest {
 
 export interface CancellationResult {
   id: number
-  status: 'CANCELLED' | 'PENDING_LATE_CANCEL' | 'PENDING' | 'CONFIRMED'
+  status: 'CANCELLED' | 'PENDING_LATE_CANCEL' | 'PENDING' | 'CONFIRMED' | string
+}
+
+export interface AppointmentStatusUpdateResult {
+  id: number
+  status: string
 }
 
 export interface LateCancellation {

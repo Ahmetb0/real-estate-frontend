@@ -10,6 +10,9 @@ import type {
 
 type AuthMode = 'login' | 'register'
 
+const MIN_PASSWORD_LENGTH = 8
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export interface AuthPageProps {
   onAuthSuccess: (session: Session) => void
   loginUser?: (body: LoginRequest) => Promise<Session>
@@ -51,8 +54,16 @@ export function AuthPage({
       setError('Email is required.')
       return
     }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setError('Please enter a valid email address.')
+      return
+    }
     if (password === '') {
       setError('Password is required.')
+      return
+    }
+    if (mode === 'register' && password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
       return
     }
 
@@ -63,6 +74,7 @@ export function AuthPage({
           fullName: trimmedName,
           email: trimmedEmail,
           password,
+          role: 'Customer',
         })
         try {
           const session = await loginUser({
@@ -100,7 +112,7 @@ export function AuthPage({
           <p>
             {mode === 'login'
               ? 'Sign in to book viewings and manage your appointments.'
-              : 'Register a PropView account to schedule property viewings.'}
+              : 'Register a Customer account on PropView to schedule property viewings.'}
           </p>
         </header>
 
@@ -163,10 +175,23 @@ export function AuthPage({
               autoComplete={
                 mode === 'login' ? 'current-password' : 'new-password'
               }
+              aria-describedby={
+                mode === 'register' ? 'auth-password-hint' : undefined
+              }
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              placeholder="Enter your password"
+              placeholder={
+                mode === 'register'
+                  ? 'At least 8 characters'
+                  : 'Enter your password'
+              }
             />
+            {mode === 'register' && (
+              <p id="auth-password-hint" className="auth-hint">
+                Must be at least {MIN_PASSWORD_LENGTH} characters. New accounts
+                are created with the Customer role.
+              </p>
+            )}
           </div>
 
           {error && (

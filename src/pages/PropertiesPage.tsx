@@ -24,21 +24,15 @@ function PropertyList({
   onBookViewing?: (property: Property) => void
 }) {
   if (properties.length === 0) {
-    return <p>No properties match your filters.</p>
+    return (
+      <div className="properties-empty-state">
+        <p>No properties match your filters.</p>
+      </div>
+    )
   }
 
   return (
-    <ul
-      style={{
-        listStyle: 'none',
-        padding: 0,
-        margin: 0,
-        display: 'grid',
-        gridTemplateColumns:
-          'repeat(auto-fill, minmax(min(260px, 100%), 1fr))',
-        gap: '16px',
-      }}
-    >
+    <ul className="property-grid">
       {properties.map((property) => (
         <li key={property.id}>
           <PropertyCard property={property} onBookViewing={onBookViewing} />
@@ -79,15 +73,8 @@ export function PropertiesPage({
   )
 
   return (
-    <main
-      style={{
-        display: 'grid',
-        gap: '24px',
-        padding: '24px',
-        textAlign: 'left',
-      }}
-    >
-      <header>
+    <main className="page-container properties-page">
+      <header className="page-header">
         <h1>Properties</h1>
         <p>Browse homes for sale and rent.</p>
       </header>
@@ -96,11 +83,17 @@ export function PropertiesPage({
 
       <section aria-label="Property list" aria-busy={isLoading}>
         {isLoading ? (
-          <p role="status">Loading properties...</p>
+          <p role="status" className="properties-status">
+            Loading properties...
+          </p>
         ) : result?.failed ? (
-          <div role="alert">
+          <div role="alert" className="properties-error-card">
             <p>Properties could not be loaded.</p>
-            <button type="button" onClick={() => setFilters({ ...filters })}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setFilters({ ...filters })}
+            >
               Try again
             </button>
           </div>
