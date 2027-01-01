@@ -5,6 +5,7 @@ import {
   completeAppointment,
   confirmAppointment,
   createAppointment,
+  createProperty,
   getAppointments,
   getProperties,
   getStoredSession,
@@ -23,6 +24,7 @@ import { PropertiesPage } from './pages/PropertiesPage'
 import type {
   Appointment,
   AppointmentStatus as ApiAppointmentStatus,
+  CreatePropertyInput,
   Session,
 } from './types/models'
 import type { AppointmentStatus as DashboardStatus } from './utils/appointmentStatusGuard'
@@ -447,6 +449,27 @@ function App() {
     [session],
   )
 
+  const handleCreateProperty = useCallback(
+    async (input: CreatePropertyInput) => {
+      try {
+        const created = await createProperty(input)
+        if (created) {
+          setProperties((prev) => mergePropertyLists(prev, [created]))
+        }
+        return created
+      } catch (error: unknown) {
+        if (error instanceof ApiError && error.status === 401) {
+          logout()
+          setSession(null)
+          setRawAppointments([])
+          setLoadedAppointmentsSession(null)
+        }
+        throw error
+      }
+    },
+    [],
+  )
+
   return (
     <div className="app-shell">
       <Navbar
@@ -495,6 +518,7 @@ function App() {
               onCancelAppointment={handleCancelAppointment}
               onConfirmAppointment={handleConfirmAppointment}
               onCompleteAppointment={handleCompleteAppointment}
+              onCreateProperty={handleCreateProperty}
             />
           </div>
         )}

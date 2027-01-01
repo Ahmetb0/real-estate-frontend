@@ -4,6 +4,7 @@ import {
   ApiError,
   completeAppointment,
   confirmAppointment,
+  createProperty,
   extractApiErrorMessage,
   getAppointments,
   getProperties,
@@ -238,5 +239,75 @@ describe('api client', () => {
     expect(
       new Headers(fetchSpy.mock.calls[1][1]?.headers).get('Authorization'),
     ).toBe('Bearer admin-token')
+  })
+
+  it('calls POST /api/properties with payload and Bearer token in createProperty', async () => {
+    window.localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        token: 'agent-token',
+        expiresAtUtc: '2099-01-01T00:00:00Z',
+        user: {
+          id: 7,
+          fullName: 'Selin Kaya',
+          email: 'selin@example.com',
+          role: 'Agent',
+        },
+      }),
+    )
+
+    const createdProperty = {
+      id: 202,
+      title: 'Modern Seaside Residence',
+      description: 'Corner flat with terrace.',
+      city: 'Izmir',
+      address: '120 Kordon Blvd',
+      listingType: 'Sale',
+      price: 285000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 140,
+      imageUrl: 'https://picsum.photos/seed/new-prop/800/500',
+      isAvailable: true,
+      agentId: 7,
+      agentName: 'Selin Kaya',
+      createdAtUtc: '2027-01-01T12:00:00Z',
+    }
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse(createdProperty, 201))
+
+    const result = await createProperty({
+      title: ' Modern Seaside Residence ',
+      description: ' Corner flat with terrace. ',
+      city: ' Izmir ',
+      address: ' 120 Kordon Blvd ',
+      listingType: 'Sale',
+      price: 285000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 140,
+      imageUrl: ' https://picsum.photos/seed/new-prop/800/500 ',
+    })
+
+    expect(result).toEqual(createdProperty)
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/api/properties')
+    expect(fetchSpy.mock.calls[0][1]?.method).toBe('POST')
+    expect(
+      new Headers(fetchSpy.mock.calls[0][1]?.headers).get('Authorization'),
+    ).toBe('Bearer agent-token')
+    expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toEqual({
+      title: 'Modern Seaside Residence',
+      description: 'Corner flat with terrace.',
+      city: 'Izmir',
+      address: '120 Kordon Blvd',
+      listingType: 'Sale',
+      price: 285000,
+      currency: 'USD',
+      bedrooms: 3,
+      areaSqm: 140,
+      imageUrl: 'https://picsum.photos/seed/new-prop/800/500',
+    })
   })
 })

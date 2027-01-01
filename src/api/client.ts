@@ -4,6 +4,7 @@ import type {
   AppointmentStatusUpdateResult,
   CancellationResult,
   CreateAppointmentRequest,
+  CreatePropertyInput,
   LateCancellation,
   LoginRequest,
   Property,
@@ -279,6 +280,27 @@ export function getProperties({
   if (maxPrice !== undefined) query.set('maxPrice', String(maxPrice))
   if (listingType?.trim()) query.set('listingType', listingType.trim())
   return request<Property[]>('/listings' + (query.size ? '?' + query : ''))
+}
+
+export function createProperty(input: CreatePropertyInput) {
+  const trimmedImageUrl = input.imageUrl?.trim()
+  const body = {
+    title: input.title.trim(),
+    description: input.description.trim(),
+    city: input.city.trim(),
+    address: input.address.trim(),
+    listingType: input.listingType,
+    price: input.price,
+    currency: input.currency.trim() || 'USD',
+    bedrooms: input.bedrooms,
+    areaSqm: input.areaSqm,
+    ...(trimmedImageUrl ? { imageUrl: trimmedImageUrl } : {}),
+  }
+  return request<Property>('/properties', {
+    post: true,
+    auth: true,
+    body,
+  })
 }
 
 export function getAppointments(propertyListingId?: number) {

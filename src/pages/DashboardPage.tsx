@@ -3,6 +3,7 @@ import { AppointmentCard } from '../components/AppointmentCard'
 import type { DashboardAppointment } from '../components/AppointmentCard'
 import { BookingForm } from '../components/BookingForm'
 import type { BookingPropertyOption } from '../components/BookingForm'
+import type { CreatePropertyInput, Property } from '../types/models'
 import { canTransitionStatus } from '../utils/appointmentStatusGuard'
 import type { AppointmentStatus } from '../utils/appointmentStatusGuard'
 import type { BookingFormValues } from '../utils/bookingValidation'
@@ -22,6 +23,7 @@ export interface DashboardPageProps {
   onCancelAppointment?: (appointmentId: string) => void | Promise<void>
   onConfirmAppointment?: (appointmentId: string) => void | Promise<void>
   onCompleteAppointment?: (appointmentId: string) => void | Promise<void>
+  onCreateProperty?: (input: CreatePropertyInput) => Promise<Property | void>
   now?: () => Date
 }
 
@@ -54,6 +56,7 @@ export function DashboardPage({
   onCancelAppointment,
   onConfirmAppointment,
   onCompleteAppointment,
+  onCreateProperty,
   now,
 }: DashboardPageProps) {
   const [localAppointments, setLocalAppointments] =
@@ -124,6 +127,7 @@ export function DashboardPage({
         roleLabel={staffRole}
         appointments={appointments}
         onStatusChange={handleStatusChange}
+        onCreateProperty={onCreateProperty}
       />
     )
   }
