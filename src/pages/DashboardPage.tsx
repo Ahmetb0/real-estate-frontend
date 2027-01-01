@@ -23,6 +23,7 @@ export interface DashboardPageProps {
   appointments?: DashboardAppointment[]
   initialAppointments?: DashboardAppointment[]
   properties?: BookingPropertyOption[]
+  initialPropertyId?: string
   onCreateAppointment?: (values: BookingFormValues) => void | Promise<void>
   onCancelAppointment?: (appointmentId: string) => void | Promise<void>
   onConfirmAppointment?: (appointmentId: string) => void | Promise<void>
@@ -115,6 +116,7 @@ export function DashboardPage({
   appointments: controlledAppointments,
   initialAppointments = [],
   properties = [],
+  initialPropertyId,
   onCreateAppointment,
   onCancelAppointment,
   onConfirmAppointment,
@@ -195,7 +197,9 @@ export function DashboardPage({
       </header>
 
       <BookingForm
+        key={initialPropertyId ?? 'default'}
         properties={properties}
+        initialPropertyId={initialPropertyId}
         onSubmit={handleCreateAppointment}
         now={now}
       />
