@@ -28,6 +28,21 @@ export interface PropertyFilters {
   listingType?: string
 }
 
+export type ListingType = 'Sale' | 'Rent'
+
+export interface CreatePropertyInput {
+  title: string
+  description: string
+  city: string
+  address: string
+  listingType: ListingType
+  price: number
+  currency: string
+  bedrooms: number
+  areaSqm: number
+  imageUrl?: string
+}
+
 export interface Property {
   id: number
   title: string

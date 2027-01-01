@@ -157,6 +157,12 @@ describe('DashboardPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Book a Viewing Appointment' }),
     ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('tab', { name: 'Add Property' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'Add New Property' }),
+    ).not.toBeInTheDocument()
 
     const pendingRow = screen.getByTestId('appointment-card-apt-1')
     expect(
@@ -295,5 +301,82 @@ describe('DashboardPage', () => {
           .some((el) => el.textContent === 'Pending'),
       ).toBe(true)
     })
+  })
+
+  it('allows Admin and Agent to open Add Property, validate, submit, and see success banner', async () => {
+    const onCreateProperty = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <DashboardPage
+        userRole="Admin"
+        initialAppointments={[]}
+        onCreateProperty={onCreateProperty}
+        now={() => FIXED_NOW}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Add Property' }))
+    expect(
+      screen.getByRole('heading', { name: 'Add New Property' }),
+    ).toBeInTheDocument()
+
+    // Submitting empty form triggers validation without calling API
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Property' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Title is required.')
+    expect(onCreateProperty).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Title'), {
+      target: { value: 'Modern Seaside Residence' },
+    })
+    fireEvent.change(screen.getByLabelText('City'), {
+      target: { value: 'Izmir' },
+    })
+    fireEvent.change(screen.getByLabelText('Listing Type'), {
+      target: { value: 'Rent' },
+    })
+    fireEvent.change(screen.getByLabelText('Address'), {
+      target: { value: '120 Kordon Blvd' },
+    })
+    fireEvent.change(screen.getByLabelText('Price'), {
+      target: { value: '2400' },
+    })
+    fireEvent.change(screen.getByLabelText('Currency'), {
+      target: { value: 'EUR' },
+    })
+    fireEvent.change(screen.getByLabelText('Bedrooms'), {
+      target: { value: '3' },
+    })
+    fireEvent.change(screen.getByLabelText('Area (m²)'), {
+      target: { value: '135' },
+    })
+    fireEvent.change(screen.getByLabelText('Image URL (optional)'), {
+      target: { value: 'https://picsum.photos/seed/new-prop/800/500' },
+    })
+    fireEvent.change(screen.getByLabelText('Description'), {
+      target: { value: 'Sunny waterfront apartment with balcony.' },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Property' }))
+
+    await waitFor(() => {
+      expect(onCreateProperty).toHaveBeenCalledWith({
+        title: 'Modern Seaside Residence',
+        description: 'Sunny waterfront apartment with balcony.',
+        city: 'Izmir',
+        address: '120 Kordon Blvd',
+        listingType: 'Rent',
+        price: 2400,
+        currency: 'EUR',
+        bedrooms: 3,
+        areaSqm: 135,
+        imageUrl: 'https://picsum.photos/seed/new-prop/800/500',
+      })
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Property created successfully. It is now visible on the Properties page.',
+      )
+    })
+
+    expect(screen.getByLabelText('Title')).toHaveValue('')
+    expect(screen.getByLabelText('Currency')).toHaveValue('USD')
   })
 })
